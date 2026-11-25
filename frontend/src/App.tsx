@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { 
   Server, 
   Cpu, 
@@ -8,39 +8,119 @@ import {
   Database,
   Layers,
   Terminal,
-  Bot
+  Bot,
+  Plus
 } from 'lucide-react';
 import { Navbar } from './components/layout/Navbar';
 import { Sidebar } from './components/layout/Sidebar';
 import { StatCard } from './components/common/StatCard';
+import { AuthModal } from './components/auth/AuthModal';
+import { RegisterResourceModal } from './components/inventory/RegisterResourceModal';
+import { ResourceList } from './components/inventory/ResourceList';
 import { api } from './services/api';
+import { User, InfrastructureResource } from './types';
+
+interface SummaryData {
+  total_resources: number;
+  by_type: {
+    LINUX_SERVER: number;
+    PROXMOX_VM: number;
+    DOCKER_CONTAINER: number;
+    AWS_EC2: number;
+  };
+  by_status: {
+    ONLINE: number;
+    WARNING: number;
+    CRITICAL: number;
+    OFFLINE: number;
+  };
+}
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [backendHealth, setBackendHealth] = useState<'checking' | 'ok' | 'offline'>('checking');
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isRegisterResOpen, setIsRegisterResOpen] = useState(false);
+  
+  const [resources, setResources] = useState<InfrastructureResource[]>([]);
+  const [summary, setSummary] = useState<SummaryData | null>(null);
 
+  // Check backend health & auto-login if token is present
   useEffect(() => {
     api.get<{ status: string }>('/health/')
-      .then(res => {
-        if (res.status === 'ok') setBackendHealth('ok');
-        else setBackendHealth('offline');
-      })
+      .then(res => setBackendHealth(res.status === 'ok' ? 'ok' : 'offline'))
       .catch(() => setBackendHealth('offline'));
+
+    const token = localStorage.getItem('opspilot_token');
+    if (token) {
+      api.get<User>('/auth/me/')
+        .then(user => setCurrentUser(user))
+        .catch(() => {
+          localStorage.removeItem('opspilot_token');
+          localStorage.removeItem('opspilot_refresh');
+        });
+    }
   }, []);
 
+  // Fetch infrastructure resources and summary
+  const fetchInventory = useCallback(() => {
+    api.get<InfrastructureResource[]>('/inventory/resources/')
+      .then(data => setResources(data))
+      .catch(() => {
+        // Unauthenticated or empty
+      });
+
+    api.get<SummaryData>('/inventory/resources/summary/')
+      .then(data => setSummary(data))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    fetchInventory();
+  }, [fetchInventory, currentUser]);
+
+  const handleSignOut = () => {
+    localStorage.removeItem('opspilot_token');
+    localStorage.removeItem('opspilot_refresh');
+    setCurrentUser(null);
+    setResources([]);
+    setSummary(null);
+  };
+
   const stats = [
-    { label: 'Total Resources', value: '0', icon: Server, note: 'Ready for Phase 2 registration' },
-    { label: 'CPU Usage', value: '—', icon: Cpu, note: 'Prometheus scraper connected' },
-    { label: 'Active Alerts', value: '0', icon: Activity, note: 'Rule evaluation standing by' },
-    { label: 'Cloud Resources', value: '—', icon: Cloud, note: 'AWS / Proxmox modules planned' },
+    { 
+      label: 'Total Resources', 
+      value: summary ? String(summary.total_resources) : String(resources.length), 
+      icon: Server, 
+      note: `${summary?.by_status.ONLINE || 0} healthy online` 
+    },
+    { 
+      label: 'Linux & VMs', 
+      value: summary ? String((summary.by_type.LINUX_SERVER || 0) + (summary.by_type.PROXMOX_VM || 0)) : '0', 
+      icon: Cpu, 
+      note: 'Monitored compute nodes' 
+    },
+    { 
+      label: 'Containers & Cloud', 
+      value: summary ? String((summary.by_type.DOCKER_CONTAINER || 0) + (summary.by_type.AWS_EC2 || 0)) : '0', 
+      icon: Cloud, 
+      note: 'Containers & EC2 instances' 
+    },
+    { 
+      label: 'Operational Alerts', 
+      value: '0', 
+      icon: Activity, 
+      note: 'All hosts reporting healthy' 
+    },
   ];
 
   const modules = [
-    { id: 'auth', name: 'Authentication & RBAC', phase: 'Phase 2', status: 'Ready to build', icon: ShieldCheck },
-    { id: 'inventory', name: 'Infrastructure Inventory', phase: 'Phase 2', status: 'Ready to build', icon: Server },
-    { id: 'monitoring', name: 'Prometheus Metrics', phase: 'Phase 3', status: 'Prometheus Scaffolded', icon: Activity },
-    { id: 'assistant', name: 'AI Infrastructure Assistant', phase: 'Phase 4', status: 'Planned', icon: Bot },
-    { id: 'automation', name: 'Ansible Automation Engine', phase: 'Phase 5', status: 'Planned', icon: Terminal },
+    { id: 'auth', name: 'Authentication & RBAC', phase: 'Phase 2', status: 'Implemented (JWT + 3 Roles)', icon: ShieldCheck, done: true },
+    { id: 'inventory', name: 'Infrastructure Inventory', phase: 'Phase 2', status: 'Implemented (Multi-Platform CRUD)', icon: Server, done: true },
+    { id: 'monitoring', name: 'Prometheus Metrics', phase: 'Phase 3', status: 'Up Next', icon: Activity, done: false },
+    { id: 'assistant', name: 'AI Infrastructure Assistant', phase: 'Phase 4', status: 'Planned', icon: Bot, done: false },
+    { id: 'automation', name: 'Ansible Automation Engine', phase: 'Phase 5', status: 'Planned', icon: Terminal, done: false },
   ];
 
   return (
@@ -48,17 +128,37 @@ export default function App() {
       <Sidebar currentTab={activeTab} onTabChange={setActiveTab} />
       
       <div className="main-viewport">
-        <Navbar activeTab={activeTab} />
+        <Navbar 
+          activeTab={activeTab} 
+          currentUser={currentUser} 
+          onOpenAuth={() => setIsAuthOpen(true)}
+          onSignOut={handleSignOut}
+        />
 
         <main className="shell">
           {activeTab === 'dashboard' && (
             <>
               <section className="hero">
-                <p className="eyebrow">OPSPILOT HYBRID CONTROL PLANE</p>
-                <h1>Infrastructure, <span>in focus.</span></h1>
-                <p className="sub">
-                  Phase 1 foundation established: Modular Django backend, React TypeScript frontend, PostgreSQL, Redis, Celery, and Prometheus.
-                </p>
+                <div className="hero-content">
+                  <div>
+                    <p className="eyebrow">OPSPILOT HYBRID CONTROL PLANE</p>
+                    <h1>Infrastructure, <span>in focus.</span></h1>
+                    <p className="sub">
+                      Phase 2 active: User authentication, role-based access control, and centralized infrastructure inventory management for hybrid compute.
+                    </p>
+                  </div>
+                  {(!currentUser || currentUser.role !== 'VIEWER') && (
+                    <button 
+                      className="btn-primary hero-btn"
+                      onClick={() => {
+                        if (!currentUser) setIsAuthOpen(true);
+                        else setIsRegisterResOpen(true);
+                      }}
+                    >
+                      <Plus size={16} /> Register Infrastructure
+                    </button>
+                  )}
+                </div>
               </section>
 
               <section className="grid">
@@ -70,11 +170,11 @@ export default function App() {
               <section className="panel">
                 <div className="panel-title">
                   <div>
-                    <h2>Phase 1 Modular Architecture</h2>
-                    <p>Clean domain separation across control plane and data plane services.</p>
+                    <h2>Phase 2 Progress & Module Execution</h2>
+                    <p>Core application foundation: RBAC, Inventory Registry, and API integrations.</p>
                   </div>
                   <span className={`status-pill ${backendHealth === 'ok' ? 'status-ok' : 'status-pending'}`}>
-                    Backend: {backendHealth.toUpperCase()}
+                    Backend API: {backendHealth.toUpperCase()}
                   </span>
                 </div>
 
@@ -83,14 +183,16 @@ export default function App() {
                     const Icon = m.icon;
                     return (
                       <div className="module-row" key={m.id}>
-                        <div className="module-icon">
+                        <div className={`module-icon ${m.done ? 'module-done' : ''}`}>
                           <Icon size={18} />
                         </div>
                         <div className="module-details">
                           <strong>{m.name}</strong>
                           <small>{m.phase} · {m.status}</small>
                         </div>
-                        <span className="badge-phase">{m.phase}</span>
+                        <span className={`badge-phase ${m.done ? 'badge-done' : ''}`}>
+                          {m.done ? 'COMPLETED' : m.phase}
+                        </span>
                       </div>
                     );
                   })}
@@ -104,15 +206,20 @@ export default function App() {
               <div className="panel-title">
                 <div>
                   <h2>Infrastructure Inventory</h2>
-                  <p>Register and manage Linux servers, Proxmox VMs, Docker containers, and AWS EC2 instances.</p>
+                  <p>Register, monitor, and manage Linux servers, Proxmox VMs, Docker containers, and AWS EC2 instances.</p>
                 </div>
                 <Server size={22} />
               </div>
-              <div className="empty-state">
-                <Server size={44} />
-                <h3>No resources registered yet</h3>
-                <p>Phase 2 will introduce the resource registration workflow and host API.</p>
-              </div>
+
+              <ResourceList
+                resources={resources}
+                currentUser={currentUser}
+                onRefresh={fetchInventory}
+                onOpenRegister={() => {
+                  if (!currentUser) setIsAuthOpen(true);
+                  else setIsRegisterResOpen(true);
+                }}
+              />
             </section>
           )}
 
@@ -195,17 +302,36 @@ export default function App() {
               </div>
               <div className="empty-state">
                 <Layers size={44} />
-                <h3>Environment Configuration</h3>
-                <p>PostgreSQL 16, Redis 7, Celery 5.5, and Prometheus 3.5.0 connected.</p>
+                <h3>Active User Context</h3>
+                <p>
+                  {currentUser 
+                    ? `Signed in as ${currentUser.username} (${currentUser.role})` 
+                    : 'Not signed in. Please sign in to view role details.'}
+                </p>
               </div>
             </section>
           )}
 
           <footer>
-            <Database size={15} /> OpsPilot Control Plane · Phase 1 Architecture Foundation Complete
+            <Database size={15} /> OpsPilot Control Plane · Phase 2 Core Development Active
           </footer>
         </main>
       </div>
+
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+        onAuthSuccess={(user) => {
+          setCurrentUser(user);
+          fetchInventory();
+        }}
+      />
+
+      <RegisterResourceModal
+        isOpen={isRegisterResOpen}
+        onClose={() => setIsRegisterResOpen(false)}
+        onSuccess={() => fetchInventory()}
+      />
     </div>
   );
 }

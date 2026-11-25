@@ -1,6 +1,17 @@
-// OpsPilot API Service Layer
+// OpsPilot Centralized API Service Layer
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
+
+export interface AuthResponse {
+  access: string;
+  refresh: string;
+  user: {
+    id: number;
+    username: string;
+    email: string;
+    role: 'ADMIN' | 'OPERATOR' | 'VIEWER';
+  };
+}
 
 class ApiClient {
   private getHeaders(): HeadersInit {
@@ -17,7 +28,7 @@ class ApiClient {
       headers: this.getHeaders(),
     });
     if (!res.ok) {
-      throw new Error(`API GET ${endpoint} failed: ${res.status} ${res.statusText}`);
+      throw new Error(`API GET ${endpoint} failed: ${res.status}`);
     }
     return res.json();
   }
@@ -29,9 +40,22 @@ class ApiClient {
       body: JSON.stringify(body),
     });
     if (!res.ok) {
-      throw new Error(`API POST ${endpoint} failed: ${res.status} ${res.statusText}`);
+      const errData = await res.json().catch(() => ({}));
+      const msg = errData.detail || errData.message || `API POST ${endpoint} failed (${res.status})`;
+      throw new Error(msg);
     }
     return res.json();
+  }
+
+  async delete<T>(endpoint: string): Promise<T> {
+    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+    if (!res.ok && res.status !== 204) {
+      throw new Error(`API DELETE ${endpoint} failed: ${res.status}`);
+    }
+    return (res.status === 204 ? {} : res.json()) as T;
   }
 }
 
