@@ -115,6 +115,7 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "OpsPilot API",
     "DESCRIPTION": "OpsPilot Infrastructure Monitoring, Management and Automation System API",
     "VERSION": "0.1.0",
+    "SWAGGER_UI_DIST": "https://cdn.jsdelivr.net/npm/swagger-ui-dist@latest",
 }
 
 CELERY_BROKER_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")
