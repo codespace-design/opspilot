@@ -1,0 +1,1298 @@
+{
+  "info": {
+    "_postman_id": "a1e4d9b2-3c7f-4a12-8b90-opspilot00001",
+    "name": "OpsPilot API v1",
+    "description": "End-to-end Postman collection for OpsPilot (Core Health, Authentication & RBAC, Infrastructure Inventory CRUD, and Security Verification). Designed for both manual endpoint testing and automated Collection Runner execution.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "01 - Core & Module Health",
+      "description": "System health checks, OpenAPI schema, and modular status endpoints.",
+      "item": [
+        {
+          "name": "Core Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Service reports ok', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql('ok');",
+                  "    pm.expect(data.service).to.eql('opspilot-backend');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/health/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "health", ""]
+            }
+          }
+        },
+        {
+          "name": "OpenAPI Schema",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('OpenAPI schema accessible (200)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/schema/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "schema", ""]
+            }
+          }
+        },
+        {
+          "name": "Module Status - Accounts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Accounts module ready', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.module).to.eql('accounts');",
+                  "    pm.expect(data.roles).to.include.members(['ADMIN', 'OPERATOR', 'VIEWER']);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/auth/status/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "status", ""]
+            }
+          }
+        },
+        {
+          "name": "Module Status - Inventory",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Inventory module ready', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.module).to.eql('inventory');",
+                  "    pm.expect(data.supported_types).to.include.members(['LINUX_SERVER', 'PROXMOX_VM', 'DOCKER_CONTAINER', 'AWS_EC2']);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/status/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "status", ""]
+            }
+          }
+        },
+        {
+          "name": "Module Status - Monitoring",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Monitoring module ready', function () { pm.expect(pm.response.json().module).to.eql('monitoring'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/monitoring/status/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "monitoring", "status", ""]
+            }
+          }
+        },
+        {
+          "name": "Module Status - Alerts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Alerts module ready', function () { pm.expect(pm.response.json().module).to.eql('alerts'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/alerts/status/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "alerts", "status", ""]
+            }
+          }
+        },
+        {
+          "name": "Module Status - Assistant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Assistant module ready', function () { pm.expect(pm.response.json().module).to.eql('assistant'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/assistant/status/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "assistant", "status", ""]
+            }
+          }
+        },
+        {
+          "name": "Module Status - Anomaly",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Anomaly module ready', function () { pm.expect(pm.response.json().module).to.eql('anomaly'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/anomaly/status/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "anomaly", "status", ""]
+            }
+          }
+        },
+        {
+          "name": "Module Status - Automation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Automation module ready', function () { pm.expect(pm.response.json().module).to.eql('automation'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/automation/status/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "automation", "status", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Authentication & User Management",
+      "description": "User registration (ADMIN, OPERATOR, VIEWER), JWT token obtain & refresh, profile management, and user listing.",
+      "item": [
+        {
+          "name": "Register Admin User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin registered (201) or already exists (400)', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 400]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.role).to.eql('ADMIN');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{admin_username}}\",\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\",\n  \"role\": \"ADMIN\",\n  \"department\": \"Platform Engineering\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/auth/register/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "register", ""]
+            }
+          }
+        },
+        {
+          "name": "Register Operator User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Operator registered (201) or already exists (400)', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 400]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{operator_username}}\",\n  \"email\": \"{{operator_email}}\",\n  \"password\": \"{{operator_password}}\",\n  \"role\": \"OPERATOR\",\n  \"department\": \"Infrastructure Ops\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/auth/register/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "register", ""]
+            }
+          }
+        },
+        {
+          "name": "Register Viewer User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Viewer registered (201) or already exists (400)', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 400]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{viewer_username}}\",\n  \"email\": \"{{viewer_email}}\",\n  \"password\": \"{{viewer_password}}\",\n  \"role\": \"VIEWER\",\n  \"department\": \"Security Audit\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/auth/register/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "register", ""]
+            }
+          }
+        },
+        {
+          "name": "Login as Admin (Obtain JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('Returns access, refresh, and user payload', function () {",
+                  "    pm.expect(data.access).to.be.a('string').and.not.empty;",
+                  "    pm.expect(data.refresh).to.be.a('string').and.not.empty;",
+                  "    pm.expect(data.user.role).to.eql('ADMIN');",
+                  "});",
+                  "pm.environment.set('access_token', data.access);",
+                  "pm.environment.set('admin_token', data.access);",
+                  "pm.environment.set('refresh_token', data.refresh);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{admin_username}}\",\n  \"password\": \"{{admin_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/auth/token/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "token", ""]
+            }
+          }
+        },
+        {
+          "name": "Refresh JWT Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('Returns rotated access token', function () {",
+                  "    pm.expect(data.access).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.environment.set('access_token', data.access);",
+                  "pm.environment.set('admin_token', data.access);",
+                  "if (data.refresh) {",
+                  "    pm.environment.set('refresh_token', data.refresh);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/auth/token/refresh/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "token", "refresh", ""]
+            }
+          }
+        },
+        {
+          "name": "API Overview (Authenticated)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns OpsPilot metadata', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.name).to.eql('OpsPilot');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/overview/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "overview", ""]
+            }
+          }
+        },
+        {
+          "name": "Get Current User Profile (/me/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Matches logged-in admin user', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.username).to.eql(pm.environment.get('admin_username'));",
+                  "    pm.expect(data.role).to.eql('ADMIN');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/auth/me/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "me", ""]
+            }
+          }
+        },
+        {
+          "name": "Update Current User Profile (/me/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Department updated', function () {",
+                  "    pm.expect(pm.response.json().department).to.eql('SRE & Cloud Platform');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"department\": \"SRE & Cloud Platform\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/auth/me/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "me", ""]
+            }
+          }
+        },
+        {
+          "name": "List All Users (Admin Only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns non-empty user array', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.be.an('array').and.not.empty;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/auth/users/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "users", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Infrastructure Inventory",
+      "description": "Register, list, filter, search, summarize, update, ping, and delete hybrid infrastructure resources.",
+      "item": [
+        {
+          "name": "Register Linux Server",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Resource created (201)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('Valid UUID and Linux server type', function () {",
+                  "    pm.expect(data.id).to.be.a('string').and.not.empty;",
+                  "    pm.expect(data.resource_type).to.eql('LINUX_SERVER');",
+                  "});",
+                  "pm.environment.set('resource_id', data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"pm-linux-node-01\",\n  \"resource_type\": \"LINUX_SERVER\",\n  \"status\": \"ONLINE\",\n  \"ip_address\": \"192.168.50.10\",\n  \"hostname\": \"linux01.opspilot.local\",\n  \"ssh_port\": 22,\n  \"region_or_dc\": \"Local Lab\",\n  \"os_info\": \"Ubuntu 24.04 LTS\",\n  \"cpu_cores\": 4,\n  \"memory_mb\": 8192,\n  \"disk_gb\": 120.0,\n  \"metadata\": { \"env\": \"staging\", \"exporter\": \"node_exporter\" },\n  \"is_monitored\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", ""]
+            }
+          }
+        },
+        {
+          "name": "Register Proxmox VM",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Proxmox VM created (201)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.environment.set('proxmox_resource_id', data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"pm-proxmox-vm-101\",\n  \"resource_type\": \"PROXMOX_VM\",\n  \"status\": \"ONLINE\",\n  \"ip_address\": \"192.168.50.101\",\n  \"hostname\": \"pve-vm101.opspilot.local\",\n  \"ssh_port\": 22,\n  \"region_or_dc\": \"PVE-Cluster-01\",\n  \"os_info\": \"Debian 12 Bookworm\",\n  \"cpu_cores\": 8,\n  \"memory_mb\": 16384,\n  \"disk_gb\": 200.0,\n  \"metadata\": { \"vmid\": 101, \"node\": \"pve01\" },\n  \"is_monitored\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", ""]
+            }
+          }
+        },
+        {
+          "name": "Register Docker Container",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Docker Container created (201)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.environment.set('docker_resource_id', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"pm-nginx-proxy-ctr\",\n  \"resource_type\": \"DOCKER_CONTAINER\",\n  \"status\": \"ONLINE\",\n  \"ip_address\": \"172.20.0.15\",\n  \"hostname\": \"nginx-proxy\",\n  \"ssh_port\": 22,\n  \"region_or_dc\": \"Docker Host 01\",\n  \"os_info\": \"Alpine Linux 3.20\",\n  \"cpu_cores\": 2,\n  \"memory_mb\": 1024,\n  \"disk_gb\": 20.0,\n  \"metadata\": { \"image\": \"nginx:alpine\", \"exporter\": \"cadvisor\" },\n  \"is_monitored\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", ""]
+            }
+          }
+        },
+        {
+          "name": "Register AWS EC2 Instance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('AWS EC2 created (201)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.environment.set('ec2_resource_id', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"pm-aws-ec2-worker\",\n  \"resource_type\": \"AWS_EC2\",\n  \"status\": \"ONLINE\",\n  \"ip_address\": \"10.0.12.44\",\n  \"hostname\": \"ip-10-0-12-44.ec2.internal\",\n  \"ssh_port\": 22,\n  \"region_or_dc\": \"ap-south-1\",\n  \"os_info\": \"Amazon Linux 2023\",\n  \"cpu_cores\": 4,\n  \"memory_mb\": 16384,\n  \"disk_gb\": 80.0,\n  \"metadata\": { \"instance_id\": \"i-0abcd1234efgh5678\", \"instance_type\": \"t3.xlarge\" },\n  \"is_monitored\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", ""]
+            }
+          }
+        },
+        {
+          "name": "List All Resources",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns array with memory_gb computed field', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.be.an('array').and.not.empty;",
+                  "    pm.expect(data[0]).to.have.property('memory_gb');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", ""]
+            }
+          }
+        },
+        {
+          "name": "Filter Resources by Type (LINUX_SERVER)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Every item is LINUX_SERVER', function () {",
+                  "    pm.response.json().forEach(r => pm.expect(r.resource_type).to.eql('LINUX_SERVER'));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/?type=LINUX_SERVER",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", ""],
+              "query": [
+                { "key": "type", "value": "LINUX_SERVER" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter Resources by Status (ONLINE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Every item is ONLINE', function () {",
+                  "    pm.response.json().forEach(r => pm.expect(r.status).to.eql('ONLINE'));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/?status=ONLINE",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", ""],
+              "query": [
+                { "key": "status", "value": "ONLINE" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Resources by Name or IP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Search returns matching linux node', function () {",
+                  "    const names = pm.response.json().map(r => r.name);",
+                  "    pm.expect(names).to.include('pm-linux-node-01');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/?search=pm-linux",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", ""],
+              "query": [
+                { "key": "search", "value": "pm-linux" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Inventory Summary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Summary has total_resources, by_type, by_status', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.total_resources).to.be.at.least(4);",
+                  "    pm.expect(data.by_type).to.have.keys(['LINUX_SERVER', 'PROXMOX_VM', 'DOCKER_CONTAINER', 'AWS_EC2']);",
+                  "    pm.expect(data.by_status).to.have.keys(['ONLINE', 'WARNING', 'CRITICAL', 'OFFLINE']);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/summary/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", "summary", ""]
+            }
+          }
+        },
+        {
+          "name": "Get Resource Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Matches resource_id', function () {",
+                  "    pm.expect(pm.response.json().id).to.eql(pm.environment.get('resource_id'));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/{{resource_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", "{{resource_id}}", ""]
+            }
+          }
+        },
+        {
+          "name": "Update Resource (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Specs updated', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.cpu_cores).to.eql(8);",
+                  "    pm.expect(data.memory_mb).to.eql(16384);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cpu_cores\": 8,\n  \"memory_mb\": 16384,\n  \"status\": \"WARNING\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/{{resource_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", "{{resource_id}}", ""]
+            }
+          }
+        },
+        {
+          "name": "Ping Resource Heartbeat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Ping sets last_seen_at and success', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql('success');",
+                  "    pm.expect(data.last_seen_at).to.be.a('string').and.not.empty;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/{{resource_id}}/ping/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", "{{resource_id}}", "ping", ""]
+            }
+          }
+        },
+        {
+          "name": "Delete Linux Server (Admin Only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Resource deleted (204)', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/{{resource_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", "{{resource_id}}", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - RBAC & Security Verification",
+      "description": "Negative and role-based access control tests verifying unauthenticated (401), VIEWER read-only enforcement (403), OPERATOR delete restriction (403), and ADMIN cleanup (204).",
+      "item": [
+        {
+          "name": "Unauthenticated Access Blocked (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rejects unauthenticated inventory access with 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", ""]
+            }
+          }
+        },
+        {
+          "name": "Login as Viewer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.expect(data.user.role).to.eql('VIEWER');",
+                  "pm.environment.set('viewer_token', data.access);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{viewer_username}}\",\n  \"password\": \"{{viewer_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/auth/token/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "token", ""]
+            }
+          }
+        },
+        {
+          "name": "Viewer Cannot List Users (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Viewer blocked from /auth/users/ with 403', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{viewer_token}}", "type": "string" }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/auth/users/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "users", ""]
+            }
+          }
+        },
+        {
+          "name": "Viewer Cannot Create Resource (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Viewer blocked from POST /inventory/resources/ with 403', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{viewer_token}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"unauthorized-viewer-node\",\n  \"resource_type\": \"LINUX_SERVER\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", ""]
+            }
+          }
+        },
+        {
+          "name": "Login as Operator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.expect(data.user.role).to.eql('OPERATOR');",
+                  "pm.environment.set('operator_token', data.access);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{operator_username}}\",\n  \"password\": \"{{operator_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/auth/token/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "token", ""]
+            }
+          }
+        },
+        {
+          "name": "Operator Can Ping Resource (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Operator allowed to ping resource (200)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{operator_token}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/{{proxmox_resource_id}}/ping/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", "{{proxmox_resource_id}}", "ping", ""]
+            }
+          }
+        },
+        {
+          "name": "Operator Cannot Delete Resource (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Operator blocked from DELETE /inventory/resources/ with 403', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{operator_token}}", "type": "string" }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/{{proxmox_resource_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", "{{proxmox_resource_id}}", ""]
+            }
+          }
+        },
+        {
+          "name": "Cleanup - Admin Deletes Proxmox VM",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin deletes Proxmox VM (204)', function () { pm.response.to.have.status(204); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{admin_token}}", "type": "string" }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/{{proxmox_resource_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", "{{proxmox_resource_id}}", ""]
+            }
+          }
+        },
+        {
+          "name": "Cleanup - Admin Deletes Docker Container",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin deletes Docker Container (204)', function () { pm.response.to.have.status(204); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{admin_token}}", "type": "string" }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/{{docker_resource_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", "{{docker_resource_id}}", ""]
+            }
+          }
+        },
+        {
+          "name": "Cleanup - Admin Deletes AWS EC2 Instance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin deletes AWS EC2 Instance (204)', function () { pm.response.to.have.status(204); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{admin_token}}", "type": "string" }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/inventory/resources/{{ec2_resource_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory", "resources", "{{ec2_resource_id}}", ""]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
