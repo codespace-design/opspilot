@@ -1,8 +1,6 @@
 import React from 'react';
 import {
   Activity,
-  PanelLeft,
-  PanelBottom,
   PanelRight,
   Sun,
   Moon,
@@ -17,12 +15,8 @@ interface NavbarProps {
   activeTab: string;
   currentUser: User | null;
   theme: 'dark' | 'light';
-  showExplorer: boolean;
-  showBottomPanel: boolean;
   showCopilot: boolean;
   onToggleTheme: () => void;
-  onToggleExplorer: () => void;
-  onToggleBottomPanel: () => void;
   onToggleCopilot: () => void;
   onOpenAuth: () => void;
   onSignOut: () => void;
@@ -32,12 +26,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   currentUser,
   theme,
-  showExplorer,
-  showBottomPanel,
   showCopilot,
   onToggleTheme,
-  onToggleExplorer,
-  onToggleBottomPanel,
   onToggleCopilot,
   onOpenAuth,
   onSignOut,
@@ -65,20 +55,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       <div className="ide-titlebar-right">
         <div className="ide-layout-toggles">
-          <button
-            className={`ide-icon-btn ${showExplorer ? 'active' : ''}`}
-            onClick={onToggleExplorer}
-            title="Toggle Explorer Sidebar"
-          >
-            <PanelLeft size={15} />
-          </button>
-          <button
-            className={`ide-icon-btn ${showBottomPanel ? 'active' : ''}`}
-            onClick={onToggleBottomPanel}
-            title="Toggle Bottom Panel (Problems / Output / Ports)"
-          >
-            <PanelBottom size={15} />
-          </button>
           <button
             className={`ide-icon-btn ${showCopilot ? 'active' : ''}`}
             onClick={onToggleCopilot}

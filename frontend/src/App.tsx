@@ -4,18 +4,15 @@ import {
   Cpu,
   Activity,
   Cloud,
-  ShieldCheck,
   Terminal,
   Layers,
   Plus,
-  FileCode2,
   X,
   ChevronRight,
   RefreshCw,
 } from 'lucide-react';
 import { Navbar } from './components/layout/Navbar';
 import { Sidebar } from './components/layout/Sidebar';
-import { BottomPanel, ConsoleLogEntry } from './components/layout/BottomPanel';
 import { CopilotPane } from './components/layout/CopilotPane';
 import { StatusBar } from './components/layout/StatusBar';
 import { StatCard } from './components/common/StatCard';
@@ -30,7 +27,6 @@ import {
   InfrastructureResource,
   LiveMetricsResponse,
   AlertSummary,
-  AlertItem,
 } from './types';
 
 interface SummaryData {
@@ -49,13 +45,13 @@ interface SummaryData {
   };
 }
 
-const TAB_META: Record<string, { filename: string; path: string }> = {
-  dashboard: { filename: 'overview.md', path: 'opspilot > control-plane > overview.md' },
-  inventory: { filename: 'inventory.json', path: 'opspilot > apps > inventory > inventory.json' },
-  monitoring: { filename: 'metrics.prom', path: 'opspilot > monitoring > prometheus > metrics.prom' },
-  alerts: { filename: 'alerts.log', path: 'opspilot > apps > alerts > alerts.log' },
-  automation: { filename: 'playbooks.yml', path: 'opspilot > ansible > playbooks.yml' },
-  settings: { filename: 'settings.env', path: 'opspilot > config > settings.env' },
+const TAB_META: Record<string, { label: string; path: string }> = {
+  dashboard: { label: 'Overview', path: 'opspilot > control-plane > overview' },
+  inventory: { label: 'Infrastructure', path: 'opspilot > apps > inventory' },
+  monitoring: { label: 'Live Metrics', path: 'opspilot > monitoring > prometheus' },
+  alerts: { label: 'Alerts & Incidents', path: 'opspilot > apps > alerts' },
+  automation: { label: 'Automation', path: 'opspilot > ansible > playbooks' },
+  settings: { label: 'Settings', path: 'opspilot > config > settings' },
 };
 
 export default function App() {
@@ -66,10 +62,7 @@ export default function App() {
     return saved === 'light' ? 'light' : 'dark';
   });
 
-  const [showExplorer, setShowExplorer] = useState(true);
-  const [showBottomPanel, setShowBottomPanel] = useState(true);
   const [showCopilot, setShowCopilot] = useState(true);
-  const [selectedMetricResourceId, setSelectedMetricResourceId] = useState<string>('');
 
   const [backendHealth, setBackendHealth] = useState<'checking' | 'ok' | 'offline'>('checking');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -80,29 +73,7 @@ export default function App() {
   const [summary, setSummary] = useState<SummaryData | null>(null);
   const [liveMetrics, setLiveMetrics] = useState<LiveMetricsResponse | null>(null);
   const [alertSummary, setAlertSummary] = useState<AlertSummary | null>(null);
-  const [alertsList, setAlertsList] = useState<AlertItem[]>([]);
-  const [consoleLogs, setConsoleLogs] = useState<ConsoleLogEntry[]>([
-    {
-      id: 'init-1',
-      timestamp: new Date().toLocaleTimeString(),
-      level: 'INFO',
-      message: 'OpsPilot Workbench initialized (Control Plane v0.1.0).',
-    },
-  ]);
 
-  const appendLog = useCallback((level: ConsoleLogEntry['level'], message: string) => {
-    setConsoleLogs((prev) => [
-      ...prev.slice(-80),
-      {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        timestamp: new Date().toLocaleTimeString(),
-        level,
-        message,
-      },
-    ]);
-  }, []);
-
-  // Apply theme attribute to document root
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('opspilot_theme', theme);
@@ -127,36 +98,24 @@ export default function App() {
     }
   };
 
-  // Health & session restore
   useEffect(() => {
     api
       .get<{ status: string }>('/health/')
-      .then((res) => {
-        const ok = res.status === 'ok';
-        setBackendHealth(ok ? 'ok' : 'offline');
-        appendLog(ok ? 'OK' : 'WARN', `GET /api/v1/health/ -> ${res.status}`);
-      })
-      .catch(() => {
-        setBackendHealth('offline');
-        appendLog('ERR', 'GET /api/v1/health/ failed: backend unreachable');
-      });
+      .then((res) => setBackendHealth(res.status === 'ok' ? 'ok' : 'offline'))
+      .catch(() => setBackendHealth('offline'));
 
     const token = localStorage.getItem('opspilot_token');
     if (token) {
       api
         .get<User>('/auth/me/')
-        .then((user) => {
-          setCurrentUser(user);
-          appendLog('INFO', `Restored JWT session for ${user.username} (${user.role})`);
-        })
+        .then((user) => setCurrentUser(user))
         .catch(() => {
           localStorage.removeItem('opspilot_token');
           localStorage.removeItem('opspilot_refresh');
         });
     }
-  }, [appendLog]);
+  }, []);
 
-  // Fetch workspace telemetry & inventory
   const fetchWorkspaceData = useCallback(() => {
     const token = localStorage.getItem('opspilot_token');
     if (!token) return;
@@ -165,7 +124,6 @@ export default function App() {
     api.get<SummaryData>('/inventory/resources/summary/').then(setSummary).catch(() => {});
     api.get<LiveMetricsResponse>('/monitoring/live/').then(setLiveMetrics).catch(() => {});
     api.get<AlertSummary>('/alerts/summary/').then(setAlertSummary).catch(() => {});
-    api.get<AlertItem[]>('/alerts/').then(setAlertsList).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -180,28 +138,6 @@ export default function App() {
     setSummary(null);
     setLiveMetrics(null);
     setAlertSummary(null);
-    setAlertsList([]);
-    appendLog('INFO', 'Signed out of control plane session.');
-  };
-
-  const handlePanelAck = async (id: string) => {
-    try {
-      await api.post(`/alerts/${id}/acknowledge/`, {});
-      appendLog('OK', `Acknowledged alert ${id.slice(0, 8)}`);
-      fetchWorkspaceData();
-    } catch (err: unknown) {
-      appendLog('ERR', err instanceof Error ? err.message : 'Acknowledge failed');
-    }
-  };
-
-  const handlePanelResolve = async (id: string) => {
-    try {
-      await api.post(`/alerts/${id}/resolve/`, { notes: 'Resolved from Problems panel' });
-      appendLog('OK', `Resolved alert ${id.slice(0, 8)}`);
-      fetchWorkspaceData();
-    } catch (err: unknown) {
-      appendLog('ERR', err instanceof Error ? err.message : 'Resolve failed');
-    }
   };
 
   const activeAlertCount = alertSummary ? alertSummary.active + alertSummary.acknowledged : 0;
@@ -217,11 +153,15 @@ export default function App() {
       label: 'HOST CPU',
       value: liveMetrics ? `${liveMetrics.cpu_utilization_pct.toFixed(1)}%` : '—',
       icon: Cpu,
-      note: liveMetrics ? `RAM ${liveMetrics.memory_utilization_pct.toFixed(1)}% · Disk ${liveMetrics.disk_utilization_pct.toFixed(1)}%` : 'Auth required',
+      note: liveMetrics
+        ? `RAM ${liveMetrics.memory_utilization_pct.toFixed(1)}% · Disk ${liveMetrics.disk_utilization_pct.toFixed(1)}%`
+        : 'Auth required',
     },
     {
       label: 'CONTAINERS & CLOUD',
-      value: summary ? String((summary.by_type.DOCKER_CONTAINER || 0) + (summary.by_type.AWS_EC2 || 0)) : '0',
+      value: summary
+        ? String((summary.by_type.DOCKER_CONTAINER || 0) + (summary.by_type.AWS_EC2 || 0))
+        : '0',
       icon: Cloud,
       note: 'Docker & EC2',
     },
@@ -250,12 +190,8 @@ export default function App() {
         activeTab={activeTab}
         currentUser={currentUser}
         theme={theme}
-        showExplorer={showExplorer}
-        showBottomPanel={showBottomPanel}
         showCopilot={showCopilot}
         onToggleTheme={handleToggleTheme}
-        onToggleExplorer={() => setShowExplorer((v) => !v)}
-        onToggleBottomPanel={() => setShowBottomPanel((v) => !v)}
         onToggleCopilot={() => setShowCopilot((v) => !v)}
         onOpenAuth={() => setIsAuthOpen(true)}
         onSignOut={handleSignOut}
@@ -264,33 +200,24 @@ export default function App() {
       <div className="ide-workbench">
         <Sidebar
           currentTab={activeTab}
-          showExplorer={showExplorer}
-          resources={resources}
           activeAlertCount={activeAlertCount}
           theme={theme}
           onTabChange={handleOpenTab}
-          onSelectResourceForMetrics={(id) => {
-            setSelectedMetricResourceId(id);
-            handleOpenTab('monitoring');
-          }}
           onToggleTheme={handleToggleTheme}
           onOpenAuth={() => setIsAuthOpen(true)}
         />
 
-        {/* Center Editor Group + Bottom Panel */}
         <div className="ide-center-column">
-          {/* Open Editor Tabs */}
           <div className="ide-tabbar">
             {openTabs.map((tabId) => {
-              const meta = TAB_META[tabId] || { filename: tabId, path: tabId };
+              const meta = TAB_META[tabId] || { label: tabId, path: tabId };
               return (
                 <div
                   key={tabId}
                   className={`ide-tab ${activeTab === tabId ? 'active' : ''}`}
                   onClick={() => setActiveTab(tabId)}
                 >
-                  <FileCode2 size={13} className="tree-file-icon" />
-                  <span>{meta.filename}</span>
+                  <span>{meta.label}</span>
                   {openTabs.length > 1 && (
                     <button
                       className="ide-tab-close"
@@ -305,7 +232,6 @@ export default function App() {
             })}
           </div>
 
-          {/* Breadcrumb Bar */}
           <div className="ide-breadcrumbs">
             <span className="breadcrumb-path">
               {(TAB_META[activeTab]?.path || activeTab).split(' > ').map((seg, idx, arr) => (
@@ -334,7 +260,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Scrollable Editor Surface */}
           <main className="ide-editor-canvas">
             {activeTab === 'dashboard' && (
               <div className="workbench-stack">
@@ -407,10 +332,7 @@ export default function App() {
                 <ResourceList
                   resources={resources}
                   currentUser={currentUser}
-                  onRefresh={() => {
-                    fetchWorkspaceData();
-                    appendLog('INFO', 'Refreshed inventory resources');
-                  }}
+                  onRefresh={fetchWorkspaceData}
                   onOpenRegister={() => {
                     if (!currentUser) setIsAuthOpen(true);
                     else setIsRegisterResOpen(true);
@@ -423,7 +345,6 @@ export default function App() {
               <MonitoringView
                 currentUser={currentUser}
                 resources={resources}
-                initialResourceId={selectedMetricResourceId}
                 onRequireAuth={() => setIsAuthOpen(true)}
               />
             )}
@@ -506,17 +427,6 @@ export default function App() {
               </section>
             )}
           </main>
-
-          <BottomPanel
-            isOpen={showBottomPanel}
-            alerts={alertsList}
-            logs={consoleLogs}
-            currentUser={currentUser}
-            onClose={() => setShowBottomPanel(false)}
-            onAcknowledgeAlert={handlePanelAck}
-            onResolveAlert={handlePanelResolve}
-            onOpenAlertsTab={() => handleOpenTab('alerts')}
-          />
         </div>
 
         <CopilotPane
@@ -544,7 +454,6 @@ export default function App() {
         onClose={() => setIsAuthOpen(false)}
         onAuthSuccess={(user) => {
           setCurrentUser(user);
-          appendLog('OK', `Authenticated as ${user.username} (${user.role})`);
           fetchWorkspaceData();
         }}
       />
@@ -552,10 +461,7 @@ export default function App() {
       <RegisterResourceModal
         isOpen={isRegisterResOpen}
         onClose={() => setIsRegisterResOpen(false)}
-        onSuccess={(res) => {
-          appendLog('OK', `Registered resource ${res.name}`);
-          fetchWorkspaceData();
-        }}
+        onSuccess={() => fetchWorkspaceData()}
       />
     </div>
   );
