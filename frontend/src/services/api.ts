@@ -47,6 +47,20 @@ class ApiClient {
     return res.json();
   }
 
+  async patch<T>(endpoint: string, body: unknown): Promise<T> {
+    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+      method: 'PATCH',
+      headers: this.getHeaders(),
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      const msg = errData.detail || errData.message || `API PATCH ${endpoint} failed (${res.status})`;
+      throw new Error(msg);
+    }
+    return res.json();
+  }
+
   async delete<T>(endpoint: string): Promise<T> {
     const res = await fetch(`${API_BASE_URL}${endpoint}`, {
       method: 'DELETE',

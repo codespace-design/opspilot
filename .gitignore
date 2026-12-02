@@ -13,10 +13,12 @@ venv/
 # Django
 staticfiles/
 media/
+celerybeat-schedule*
 
 # Node
 node_modules/
 dist/
+*.tsbuildinfo
 
 # IDE
 .vscode/

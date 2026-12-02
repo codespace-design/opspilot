@@ -120,3 +120,12 @@ SPECTACULAR_SETTINGS = {
 
 CELERY_BROKER_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")
 CELERY_RESULT_BACKEND = CELERY_BROKER_URL
+
+PROMETHEUS_URL = os.getenv("PROMETHEUS_URL", "http://prometheus:9090")
+
+CELERY_BEAT_SCHEDULE = {
+    "collect-monitoring-snapshots-every-30s": {
+        "task": "apps.monitoring.tasks.collect_metric_snapshots",
+        "schedule": 30.0,
+    },
+}

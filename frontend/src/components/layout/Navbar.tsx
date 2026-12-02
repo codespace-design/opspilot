@@ -34,7 +34,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       <div className="status-container">
         <span className="status">
-          <span className="status-dot"></span> Phase 2 Active
+          <span className="status-dot"></span> Phase 3 Active
         </span>
 
         {currentUser ? (

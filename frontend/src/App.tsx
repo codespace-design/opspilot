@@ -17,8 +17,10 @@ import { StatCard } from './components/common/StatCard';
 import { AuthModal } from './components/auth/AuthModal';
 import { RegisterResourceModal } from './components/inventory/RegisterResourceModal';
 import { ResourceList } from './components/inventory/ResourceList';
+import { MonitoringView } from './components/monitoring/MonitoringView';
+import { AlertsView } from './components/alerts/AlertsView';
 import { api } from './services/api';
-import { User, InfrastructureResource } from './types';
+import { User, InfrastructureResource, LiveMetricsResponse, AlertSummary } from './types';
 
 interface SummaryData {
   total_resources: number;
@@ -45,6 +47,8 @@ export default function App() {
   
   const [resources, setResources] = useState<InfrastructureResource[]>([]);
   const [summary, setSummary] = useState<SummaryData | null>(null);
+  const [liveMetrics, setLiveMetrics] = useState<LiveMetricsResponse | null>(null);
+  const [alertSummary, setAlertSummary] = useState<AlertSummary | null>(null);
 
   // Check backend health & auto-login if token is present
   useEffect(() => {
@@ -74,6 +78,14 @@ export default function App() {
     api.get<SummaryData>('/inventory/resources/summary/')
       .then(data => setSummary(data))
       .catch(() => {});
+
+    api.get<LiveMetricsResponse>('/monitoring/live/')
+      .then(data => setLiveMetrics(data))
+      .catch(() => {});
+
+    api.get<AlertSummary>('/alerts/summary/')
+      .then(data => setAlertSummary(data))
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -86,6 +98,8 @@ export default function App() {
     setCurrentUser(null);
     setResources([]);
     setSummary(null);
+    setLiveMetrics(null);
+    setAlertSummary(null);
   };
 
   const stats = [
@@ -96,10 +110,10 @@ export default function App() {
       note: `${summary?.by_status.ONLINE || 0} healthy online` 
     },
     { 
-      label: 'Linux & VMs', 
-      value: summary ? String((summary.by_type.LINUX_SERVER || 0) + (summary.by_type.PROXMOX_VM || 0)) : '0', 
+      label: 'Live Host CPU', 
+      value: liveMetrics ? `${liveMetrics.cpu_utilization_pct.toFixed(1)}%` : '—', 
       icon: Cpu, 
-      note: 'Monitored compute nodes' 
+      note: liveMetrics ? `RAM ${liveMetrics.memory_utilization_pct.toFixed(1)}% · Disk ${liveMetrics.disk_utilization_pct.toFixed(1)}%` : 'Sign in for Prometheus telemetry' 
     },
     { 
       label: 'Containers & Cloud', 
@@ -108,18 +122,19 @@ export default function App() {
       note: 'Containers & EC2 instances' 
     },
     { 
-      label: 'Operational Alerts', 
-      value: '0', 
+      label: 'Active Alerts', 
+      value: alertSummary ? String(alertSummary.active + alertSummary.acknowledged) : '0', 
       icon: Activity, 
-      note: 'All hosts reporting healthy' 
+      note: alertSummary ? `${alertSummary.open_critical} critical · ${alertSummary.enabled_rules} rules` : 'All hosts reporting healthy',
+      isAlert: Boolean(alertSummary && alertSummary.open_critical > 0),
     },
   ];
 
   const modules = [
     { id: 'auth', name: 'Authentication & RBAC', phase: 'Phase 2', status: 'Implemented (JWT + 3 Roles)', icon: ShieldCheck, done: true },
     { id: 'inventory', name: 'Infrastructure Inventory', phase: 'Phase 2', status: 'Implemented (Multi-Platform CRUD)', icon: Server, done: true },
-    { id: 'monitoring', name: 'Prometheus Metrics', phase: 'Phase 3', status: 'Up Next', icon: Activity, done: false },
-    { id: 'assistant', name: 'AI Infrastructure Assistant', phase: 'Phase 4', status: 'Planned', icon: Bot, done: false },
+    { id: 'monitoring', name: 'Prometheus Metrics & Exporters', phase: 'Phase 3', status: 'Implemented (Node Exporter + cAdvisor + Alerts)', icon: Activity, done: true },
+    { id: 'assistant', name: 'AI Infrastructure Assistant', phase: 'Phase 4', status: 'Up Next', icon: Bot, done: false },
     { id: 'automation', name: 'Ansible Automation Engine', phase: 'Phase 5', status: 'Planned', icon: Terminal, done: false },
   ];
 
@@ -224,37 +239,19 @@ export default function App() {
           )}
 
           {activeTab === 'monitoring' && (
-            <section className="panel">
-              <div className="panel-title">
-                <div>
-                  <h2>Live Infrastructure Metrics</h2>
-                  <p>Prometheus time-series metrics: Node Exporter and cAdvisor feeds.</p>
-                </div>
-                <Activity size={22} />
-              </div>
-              <div className="empty-state">
-                <Activity size={44} />
-                <h3>Prometheus Scraper Standing By</h3>
-                <p>Port 9090 is configured. Metric streaming will activate in Phase 3.</p>
-              </div>
-            </section>
+            <MonitoringView
+              currentUser={currentUser}
+              resources={resources}
+              onRequireAuth={() => setIsAuthOpen(true)}
+            />
           )}
 
           {activeTab === 'alerts' && (
-            <section className="panel">
-              <div className="panel-title">
-                <div>
-                  <h2>Alerts & Incident Management</h2>
-                  <p>Define monitoring thresholds, trigger severity alerts, and manage incident life cycles.</p>
-                </div>
-                <ShieldCheck size={22} />
-              </div>
-              <div className="empty-state">
-                <ShieldCheck size={44} />
-                <h3>All systems normal</h3>
-                <p>Alert rules and incident tracking will be implemented in Phase 3.</p>
-              </div>
-            </section>
+            <AlertsView
+              currentUser={currentUser}
+              onRequireAuth={() => setIsAuthOpen(true)}
+              onSummaryChange={setAlertSummary}
+            />
           )}
 
           {activeTab === 'assistant' && (
@@ -313,7 +310,7 @@ export default function App() {
           )}
 
           <footer>
-            <Database size={15} /> OpsPilot Control Plane · Phase 2 Core Development Active
+            <Database size={15} /> OpsPilot Control Plane · Phase 3 Monitoring & Alerts Active
           </footer>
         </main>
       </div>

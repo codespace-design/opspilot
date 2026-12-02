@@ -980,7 +980,395 @@
       ]
     },
     {
-      "name": "04 - RBAC & Security Verification",
+      "name": "04 - Monitoring & Prometheus Metrics",
+      "description": "Live host metrics, historical time-series, cAdvisor container telemetry, Prometheus targets, and manual snapshot collection.",
+      "item": [
+        {
+          "name": "Get Live Host Metrics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns CPU, Memory, Disk, and Network metrics', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property('cpu_utilization_pct');",
+                  "    pm.expect(data).to.have.property('memory_utilization_pct');",
+                  "    pm.expect(data).to.have.property('disk_utilization_pct');",
+                  "    pm.expect(data).to.have.property('network_rx_bps');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/monitoring/live/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "monitoring", "live", ""]
+            }
+          }
+        },
+        {
+          "name": "Get Metrics History (1h)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns points array', function () {",
+                  "    pm.expect(pm.response.json().points).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/monitoring/history/?range=1h",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "monitoring", "history", ""],
+              "query": [{ "key": "range", "value": "1h" }]
+            }
+          }
+        },
+        {
+          "name": "Get Docker Container Metrics (cAdvisor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns containers list', function () {",
+                  "    pm.expect(pm.response.json().containers).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/monitoring/containers/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "monitoring", "containers", ""]
+            }
+          }
+        },
+        {
+          "name": "Get Prometheus Scrape Targets",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns targets array', function () {",
+                  "    pm.expect(pm.response.json().targets).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/monitoring/targets/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "monitoring", "targets", ""]
+            }
+          }
+        },
+        {
+          "name": "Trigger Manual Snapshot Collection",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns snapshots_created count', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('snapshots_created');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/monitoring/collect/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "monitoring", "collect", ""]
+            }
+          }
+        },
+        {
+          "name": "List Stored Metric Snapshots",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns snapshot array', function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/monitoring/snapshots/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "monitoring", "snapshots", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Alerts & Incident Management",
+      "description": "Threshold rules, live alert evaluation, alert acknowledgement, resolution, and incident tracking.",
+      "item": [
+        {
+          "name": "List Alert Rules",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Seeds default rules', function () {",
+                  "    pm.expect(pm.response.json().length).to.be.at.least(4);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/alerts/rules/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "alerts", "rules", ""]
+            }
+          }
+        },
+        {
+          "name": "Create Custom Alert Rule",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rule created (201) or already exists (400)', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 400]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set('alert_rule_id', pm.response.json().id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Test CPU Alert\",\n  \"metric_name\": \"cpu_utilization_pct\",\n  \"operator\": \"GT\",\n  \"threshold\": 50.0,\n  \"severity\": \"WARNING\",\n  \"is_enabled\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/alerts/rules/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "alerts", "rules", ""]
+            }
+          }
+        },
+        {
+          "name": "Evaluate Custom Metrics Against Rules",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.expect(data.evaluated).to.eql(true);",
+                  "if (data.alerts && data.alerts.length > 0) {",
+                  "    pm.environment.set('alert_id', data.alerts[0].id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_label\": \"postman-simulated-node\",\n  \"metrics\": {\n    \"cpu_utilization_pct\": 92.4,\n    \"memory_utilization_pct\": 64.0,\n    \"disk_utilization_pct\": 45.0,\n    \"is_up\": true\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/alerts/evaluate/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "alerts", "evaluate", ""]
+            }
+          }
+        },
+        {
+          "name": "Get Alert Summary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns alert summary counters', function () {",
+                  "    pm.expect(pm.response.json()).to.have.keys(['total_alerts', 'active', 'acknowledged', 'resolved', 'open_critical', 'open_warning', 'enabled_rules']);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/alerts/summary/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "alerts", "summary", ""]
+            }
+          }
+        },
+        {
+          "name": "Acknowledge Alert",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.expect(pm.response.json().status).to.eql('ACKNOWLEDGED');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/alerts/{{alert_id}}/acknowledge/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "alerts", "{{alert_id}}", "acknowledge", ""]
+            }
+          }
+        },
+        {
+          "name": "Resolve Alert",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.expect(pm.response.json().status).to.eql('RESOLVED');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Verified and resolved via Postman suite.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/alerts/{{alert_id}}/resolve/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "alerts", "{{alert_id}}", "resolve", ""]
+            }
+          }
+        },
+        {
+          "name": "List Incidents",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.expect(pm.response.json()).to.be.an('array');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/alerts/incidents/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "alerts", "incidents", ""]
+            }
+          }
+        },
+        {
+          "name": "Cleanup - Delete Custom Alert Rule (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Deleted (204) or skipped (404)', function () { pm.expect(pm.response.code).to.be.oneOf([204, 404]); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/alerts/rules/{{alert_rule_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "alerts", "rules", "{{alert_rule_id}}", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - RBAC & Security Verification",
       "description": "Negative and role-based access control tests verifying unauthenticated (401), VIEWER read-only enforcement (403), OPERATOR delete restriction (403), and ADMIN cleanup (204).",
       "item": [
         {

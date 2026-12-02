@@ -100,3 +100,92 @@ export interface AutomationExecution {
   startedAt?: string;
   completedAt?: string;
 }
+
+// Phase 3: Monitoring & Alerts API Contracts
+export interface LiveMetricsResponse {
+  prometheus_reachable: boolean;
+  fallback?: string;
+  instance?: string;
+  resource_id?: string;
+  resource_name?: string;
+  is_up: boolean;
+  cpu_utilization_pct: number;
+  memory_utilization_pct: number;
+  disk_utilization_pct: number;
+  network_rx_bps: number;
+  network_tx_bps: number;
+  load_1m: number | null;
+  uptime_seconds: number | null;
+  timestamp: string;
+  error?: string;
+}
+
+export interface MetricHistoryPoint {
+  timestamp: string;
+  cpu_utilization_pct: number;
+  memory_utilization_pct: number;
+  disk_utilization_pct: number;
+  network_rx_bps: number;
+  network_tx_bps: number;
+}
+
+export interface ContainerMetric {
+  name: string;
+  container_id: string;
+  cpu_pct: number;
+  memory_mb: number;
+  network_rx_bps: number;
+  network_tx_bps: number;
+}
+
+export interface ScrapeTarget {
+  job: string;
+  instance: string;
+  scrape_url: string;
+  health: string;
+  last_scrape: string | null;
+  last_scrape_duration_ms: number;
+  last_error: string;
+}
+
+export interface AlertRuleItem {
+  id: number;
+  name: string;
+  metric_name: 'cpu_utilization_pct' | 'memory_utilization_pct' | 'disk_utilization_pct' | 'is_up';
+  operator: 'GT' | 'GTE' | 'LT' | 'LTE' | 'EQ';
+  threshold: number;
+  duration_seconds: number;
+  severity: 'CRITICAL' | 'WARNING' | 'INFO';
+  is_enabled: boolean;
+  created_at: string;
+}
+
+export interface AlertItem {
+  id: string;
+  rule: number | null;
+  rule_name: string | null;
+  resource: string | null;
+  resource_name: string | null;
+  source_label: string;
+  severity: 'CRITICAL' | 'WARNING' | 'INFO';
+  status: 'ACTIVE' | 'ACKNOWLEDGED' | 'RESOLVED';
+  title: string;
+  description: string;
+  triggered_value: number;
+  triggered_at: string;
+  acknowledged_at: string | null;
+  acknowledged_by_username: string | null;
+  resolved_at: string | null;
+  resolved_by_username: string | null;
+  incident_id: string | null;
+}
+
+export interface AlertSummary {
+  total_alerts: number;
+  active: number;
+  acknowledged: number;
+  resolved: number;
+  open_critical: number;
+  open_warning: number;
+  enabled_rules: number;
+}
