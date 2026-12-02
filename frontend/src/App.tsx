@@ -16,7 +16,8 @@ import { Sidebar } from './components/layout/Sidebar';
 import { CopilotPane } from './components/layout/CopilotPane';
 import { StatusBar } from './components/layout/StatusBar';
 import { StatCard } from './components/common/StatCard';
-import { AuthModal } from './components/auth/AuthModal';
+import { LandingPage } from './components/landing/LandingPage';
+import { AuthPage } from './components/auth/AuthPage';
 import { RegisterResourceModal } from './components/inventory/RegisterResourceModal';
 import { ResourceList } from './components/inventory/ResourceList';
 import { MonitoringView } from './components/monitoring/MonitoringView';
@@ -45,7 +46,10 @@ interface SummaryData {
   };
 }
 
-const TAB_META: Record<string, { label: string; path: string }> = {
+const VALID_TABS = ['dashboard', 'inventory', 'monitoring', 'alerts', 'automation', 'settings'] as const;
+type AppTab = (typeof VALID_TABS)[number];
+
+const TAB_META: Record<AppTab, { label: string; path: string }> = {
   dashboard: { label: 'Overview', path: 'opspilot > control-plane > overview' },
   inventory: { label: 'Infrastructure', path: 'opspilot > apps > inventory' },
   monitoring: { label: 'Live Metrics', path: 'opspilot > monitoring > prometheus' },
@@ -54,19 +58,33 @@ const TAB_META: Record<string, { label: string; path: string }> = {
   settings: { label: 'Settings', path: 'opspilot > config > settings' },
 };
 
+function extractTabFromPath(pathname: string): AppTab {
+  const clean = pathname.replace(/\/+$/, '');
+  if (clean === '/app' || clean === '') return 'dashboard';
+  const parts = clean.split('/');
+  const maybeTab = parts[2] as AppTab;
+  return VALID_TABS.includes(maybeTab) ? maybeTab : 'dashboard';
+}
+
+function isProtectedPath(pathname: string): boolean {
+  return pathname === '/app' || pathname.startsWith('/app/');
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState('dashboard');
-  const [openTabs, setOpenTabs] = useState<string[]>(['dashboard', 'inventory', 'monitoring', 'alerts']);
+  const [routePath, setRoutePath] = useState<string>(() => window.location.pathname || '/');
+  const [routeSearch, setRouteSearch] = useState<string>(() => window.location.search || '');
+  const [authChecking, setAuthChecking] = useState<boolean>(() => Boolean(localStorage.getItem('opspilot_token')));
+  const [sessionMessage, setSessionMessage] = useState<string | null>(null);
+
+  const [openTabs, setOpenTabs] = useState<AppTab[]>(['dashboard', 'inventory', 'monitoring', 'alerts']);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     const saved = localStorage.getItem('opspilot_theme');
     return saved === 'light' ? 'light' : 'dark';
   });
 
   const [showCopilot, setShowCopilot] = useState(true);
-
   const [backendHealth, setBackendHealth] = useState<'checking' | 'ok' | 'offline'>('checking');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isRegisterResOpen, setIsRegisterResOpen] = useState(false);
 
   const [resources, setResources] = useState<InfrastructureResource[]>([]);
@@ -74,6 +92,30 @@ export default function App() {
   const [liveMetrics, setLiveMetrics] = useState<LiveMetricsResponse | null>(null);
   const [alertSummary, setAlertSummary] = useState<AlertSummary | null>(null);
 
+  const activeTab: AppTab = extractTabFromPath(routePath);
+
+  const navigate = useCallback((to: string, replace = false) => {
+    const url = new URL(to, window.location.origin);
+    if (replace) {
+      window.history.replaceState({}, '', url.pathname + url.search);
+    } else {
+      window.history.pushState({}, '', url.pathname + url.search);
+    }
+    setRoutePath(url.pathname);
+    setRouteSearch(url.search);
+  }, []);
+
+  // Sync browser back/forward navigation
+  useEffect(() => {
+    const onPopState = () => {
+      setRoutePath(window.location.pathname || '/');
+      setRouteSearch(window.location.search || '');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Apply theme
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('opspilot_theme', theme);
@@ -83,21 +125,7 @@ export default function App() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
-  const handleOpenTab = (tabId: string) => {
-    setOpenTabs((prev) => (prev.includes(tabId) ? prev : [...prev, tabId]));
-    setActiveTab(tabId);
-  };
-
-  const handleCloseTab = (e: React.MouseEvent, tabId: string) => {
-    e.stopPropagation();
-    if (openTabs.length === 1) return;
-    const next = openTabs.filter((t) => t !== tabId);
-    setOpenTabs(next);
-    if (activeTab === tabId) {
-      setActiveTab(next[next.length - 1]);
-    }
-  };
-
+  // Initial health & JWT session validation
   useEffect(() => {
     api
       .get<{ status: string }>('/health/')
@@ -105,16 +133,63 @@ export default function App() {
       .catch(() => setBackendHealth('offline'));
 
     const token = localStorage.getItem('opspilot_token');
-    if (token) {
-      api
-        .get<User>('/auth/me/')
-        .then((user) => setCurrentUser(user))
-        .catch(() => {
-          localStorage.removeItem('opspilot_token');
-          localStorage.removeItem('opspilot_refresh');
-        });
+    if (!token) {
+      setAuthChecking(false);
+      return;
     }
+
+    api
+      .get<User>('/auth/me/')
+      .then((user) => {
+        setCurrentUser(user);
+      })
+      .catch(() => {
+        localStorage.removeItem('opspilot_token');
+        localStorage.removeItem('opspilot_refresh');
+        setCurrentUser(null);
+      })
+      .finally(() => {
+        setAuthChecking(false);
+      });
   }, []);
+
+  // Handle global 401 session expiry events
+  useEffect(() => {
+    const onUnauthorized = () => {
+      setCurrentUser(null);
+      setResources([]);
+      setSummary(null);
+      setLiveMetrics(null);
+      setAlertSummary(null);
+      setSessionMessage('Your session expired. Please sign in again.');
+      navigate(`/login?next=${encodeURIComponent(window.location.pathname)}`, true);
+    };
+    window.addEventListener('opspilot:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('opspilot:unauthorized', onUnauthorized);
+  }, [navigate]);
+
+  // Route Guards & Redirection
+  useEffect(() => {
+    if (authChecking) return;
+
+    if (isProtectedPath(routePath) && !currentUser) {
+      setSessionMessage('Sign in to access the OpsPilot Control Plane.');
+      navigate(`/login?next=${encodeURIComponent(routePath)}`, true);
+      return;
+    }
+
+    if ((routePath === '/login' || routePath === '/register') && currentUser) {
+      const params = new URLSearchParams(routeSearch);
+      const nextUrl = params.get('next');
+      const target = nextUrl && nextUrl.startsWith('/app') ? nextUrl : '/app/dashboard';
+      navigate(target, true);
+      return;
+    }
+
+    if (routePath === '/app') {
+      navigate('/app/dashboard', true);
+    }
+  }, [authChecking, currentUser, routePath, routeSearch, navigate]);
 
   const fetchWorkspaceData = useCallback(() => {
     const token = localStorage.getItem('opspilot_token');
@@ -127,8 +202,35 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    fetchWorkspaceData();
+    if (currentUser) {
+      fetchWorkspaceData();
+    }
   }, [fetchWorkspaceData, currentUser]);
+
+  const handleOpenTab = (tabId: string) => {
+    const tab = (VALID_TABS.includes(tabId as AppTab) ? tabId : 'dashboard') as AppTab;
+    setOpenTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
+    navigate(`/app/${tab}`);
+  };
+
+  const handleCloseTab = (e: React.MouseEvent, tabId: AppTab) => {
+    e.stopPropagation();
+    if (openTabs.length === 1) return;
+    const next = openTabs.filter((t) => t !== tabId);
+    setOpenTabs(next);
+    if (activeTab === tabId) {
+      navigate(`/app/${next[next.length - 1]}`);
+    }
+  };
+
+  const handleAuthSuccess = (user: User) => {
+    setCurrentUser(user);
+    setSessionMessage(null);
+    const params = new URLSearchParams(routeSearch);
+    const nextUrl = params.get('next');
+    const target = nextUrl && nextUrl.startsWith('/app') ? nextUrl : '/app/dashboard';
+    navigate(target, true);
+  };
 
   const handleSignOut = () => {
     localStorage.removeItem('opspilot_token');
@@ -138,8 +240,66 @@ export default function App() {
     setSummary(null);
     setLiveMetrics(null);
     setAlertSummary(null);
+    setSessionMessage(null);
+    navigate('/');
   };
 
+  // Hold briefly while verifying saved JWT on protected route reload
+  if (authChecking && isProtectedPath(routePath)) {
+    return (
+      <div className="auth-checking-screen">
+        <Activity size={24} className="spin" />
+        <span>Verifying OpsPilot session...</span>
+      </div>
+    );
+  }
+
+  // Public Auth Routes (/login, /register)
+  if (routePath === '/login' || routePath === '/register') {
+    const params = new URLSearchParams(routeSearch);
+    return (
+      <AuthPage
+        mode={routePath === '/register' ? 'register' : 'login'}
+        theme={theme}
+        selectedPlan={params.get('plan')}
+        sessionMessage={sessionMessage}
+        onToggleTheme={handleToggleTheme}
+        onSwitchMode={(m) => {
+          setSessionMessage(null);
+          navigate(m === 'register' ? '/register' : '/login');
+        }}
+        onBackHome={() => {
+          setSessionMessage(null);
+          navigate('/');
+        }}
+        onAuthSuccess={handleAuthSuccess}
+      />
+    );
+  }
+
+  // Public Landing Page (/) or unknown non-/app route
+  if (!isProtectedPath(routePath)) {
+    return (
+      <LandingPage
+        theme={theme}
+        backendHealth={backendHealth}
+        currentUser={currentUser}
+        onToggleTheme={handleToggleTheme}
+        onNavigateLogin={() => {
+          setSessionMessage(null);
+          navigate('/login');
+        }}
+        onNavigateRegister={(plan) => {
+          setSessionMessage(null);
+          navigate(plan ? `/register?plan=${encodeURIComponent(plan)}` : '/register');
+        }}
+        onEnterConsole={() => navigate('/app/dashboard')}
+        onSignOut={handleSignOut}
+      />
+    );
+  }
+
+  // Protected OpsPilot Workbench (/app/*)
   const activeAlertCount = alertSummary ? alertSummary.active + alertSummary.acknowledged : 0;
 
   const stats = [
@@ -193,7 +353,8 @@ export default function App() {
         showCopilot={showCopilot}
         onToggleTheme={handleToggleTheme}
         onToggleCopilot={() => setShowCopilot((v) => !v)}
-        onOpenAuth={() => setIsAuthOpen(true)}
+        onGoHome={() => navigate('/')}
+        onOpenAuth={() => navigate('/login')}
         onSignOut={handleSignOut}
       />
 
@@ -204,7 +365,7 @@ export default function App() {
           theme={theme}
           onTabChange={handleOpenTab}
           onToggleTheme={handleToggleTheme}
-          onOpenAuth={() => setIsAuthOpen(true)}
+          onOpenAuth={() => handleOpenTab('settings')}
         />
 
         <div className="ide-center-column">
@@ -215,7 +376,7 @@ export default function App() {
                 <div
                   key={tabId}
                   className={`ide-tab ${activeTab === tabId ? 'active' : ''}`}
-                  onClick={() => setActiveTab(tabId)}
+                  onClick={() => handleOpenTab(tabId)}
                 >
                   <span>{meta.label}</span>
                   {openTabs.length > 1 && (
@@ -246,13 +407,10 @@ export default function App() {
               <button className="btn-xs" onClick={fetchWorkspaceData} title="Refresh Workspace">
                 <RefreshCw size={11} /> Refresh
               </button>
-              {(!currentUser || currentUser.role !== 'VIEWER') && (
+              {currentUser?.role !== 'VIEWER' && (
                 <button
                   className="btn-xs btn-xs-primary"
-                  onClick={() => {
-                    if (!currentUser) setIsAuthOpen(true);
-                    else setIsRegisterResOpen(true);
-                  }}
+                  onClick={() => setIsRegisterResOpen(true)}
                 >
                   <Plus size={11} /> Add Resource
                 </button>
@@ -333,10 +491,7 @@ export default function App() {
                   resources={resources}
                   currentUser={currentUser}
                   onRefresh={fetchWorkspaceData}
-                  onOpenRegister={() => {
-                    if (!currentUser) setIsAuthOpen(true);
-                    else setIsRegisterResOpen(true);
-                  }}
+                  onOpenRegister={() => setIsRegisterResOpen(true)}
                 />
               </section>
             )}
@@ -345,14 +500,14 @@ export default function App() {
               <MonitoringView
                 currentUser={currentUser}
                 resources={resources}
-                onRequireAuth={() => setIsAuthOpen(true)}
+                onRequireAuth={() => navigate('/login')}
               />
             )}
 
             {activeTab === 'alerts' && (
               <AlertsView
                 currentUser={currentUser}
-                onRequireAuth={() => setIsAuthOpen(true)}
+                onRequireAuth={() => navigate('/login')}
                 onSummaryChange={setAlertSummary}
               />
             )}
@@ -378,7 +533,7 @@ export default function App() {
               <section className="panel">
                 <div className="panel-title">
                   <div>
-                    <h2>Workspace Settings & Session</h2>
+                    <h2>Workspace Settings &amp; Session</h2>
                     <p>UI appearance, authentication state, and environment endpoints.</p>
                   </div>
                   <Layers size={18} />
@@ -398,15 +553,14 @@ export default function App() {
                   <div className="settings-row">
                     <div>
                       <strong>Active Session</strong>
-                      <small>JWT Bearer authentication & role privileges</small>
+                      <small>JWT Bearer authentication &amp; role privileges</small>
                     </div>
-                    {currentUser ? (
-                      <code>{currentUser.username} ({currentUser.role})</code>
-                    ) : (
-                      <button className="btn-primary" onClick={() => setIsAuthOpen(true)}>
-                        Sign In
+                    <div className="res-actions">
+                      <code>{currentUser?.username} ({currentUser?.role})</code>
+                      <button className="btn-secondary" onClick={handleSignOut}>
+                        Sign Out
                       </button>
-                    )}
+                    </div>
                   </div>
 
                   <div className="settings-row">
@@ -447,15 +601,6 @@ export default function App() {
         theme={theme}
         onToggleTheme={handleToggleTheme}
         onOpenAlerts={() => handleOpenTab('alerts')}
-      />
-
-      <AuthModal
-        isOpen={isAuthOpen}
-        onClose={() => setIsAuthOpen(false)}
-        onAuthSuccess={(user) => {
-          setCurrentUser(user);
-          fetchWorkspaceData();
-        }}
       />
 
       <RegisterResourceModal

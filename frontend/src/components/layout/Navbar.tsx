@@ -8,6 +8,7 @@ import {
   LogOut,
   ShieldCheck,
   Search,
+  Home,
 } from 'lucide-react';
 import { User } from '../../types';
 
@@ -18,6 +19,7 @@ interface NavbarProps {
   showCopilot: boolean;
   onToggleTheme: () => void;
   onToggleCopilot: () => void;
+  onGoHome: () => void;
   onOpenAuth: () => void;
   onSignOut: () => void;
 }
@@ -29,22 +31,21 @@ export const Navbar: React.FC<NavbarProps> = ({
   showCopilot,
   onToggleTheme,
   onToggleCopilot,
+  onGoHome,
   onOpenAuth,
   onSignOut,
 }) => {
   return (
     <header className="ide-titlebar">
       <div className="ide-titlebar-left">
-        <div className="ide-logo">
+        <button className="ide-logo ide-logo-btn" onClick={onGoHome} title="Go to Landing Page">
           <Activity size={16} />
           <span>OpsPilot</span>
-        </div>
+        </button>
         <div className="ide-menubar">
-          <span className="ide-menu-item">Workspace</span>
-          <span className="ide-menu-item">Inventory</span>
-          <span className="ide-menu-item">Telemetry</span>
-          <span className="ide-menu-item">Alerts</span>
-          <span className="ide-menu-item">Runbooks</span>
+          <button className="ide-menu-btn" onClick={onGoHome} title="Back to Landing Page">
+            <Home size={12} /> Home
+          </button>
         </div>
       </div>
 
