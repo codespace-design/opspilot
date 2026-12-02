@@ -4,11 +4,13 @@ This directory contains ready-to-import Postman v2.1 files for testing the OpsPi
 
 ## Files
 
-- `OpsPilot.postman_collection.json` — Complete collection with 4 folders and built-in `pm.test` assertions:
-  1. **01 - Core & Module Health**: Health, overview, OpenAPI schema, and all 7 module `/status/` endpoints.
-  2. **02 - Authentication & User Management**: Register (`ADMIN`, `OPERATOR`, `VIEWER`), JWT login, token refresh, `/me/` profile read/update, and `/users/` listing.
+- `OpsPilot.postman_collection.json` — Complete collection with 6 folders and built-in `pm.test` assertions:
+  1. **01 - Core & Module Health**: Health, OpenAPI schema, and all 7 module `/status/` endpoints.
+  2. **02 - Authentication & User Management**: Register (`ADMIN`, `OPERATOR`, `VIEWER`), JWT login, token refresh, `/overview/`, `/me/` profile read/update, and `/users/` listing.
   3. **03 - Infrastructure Inventory**: Create (`LINUX_SERVER`, `PROXMOX_VM`, `DOCKER_CONTAINER`, `AWS_EC2`), list, filter (`type`, `status`, `search`), `/summary/`, detail, `PATCH`, `/ping/`, and `DELETE`.
-  4. **04 - RBAC & Security Verification**: Automated checks for `401 Unauthorized` (unauthenticated) and `403 Forbidden` (role enforcement), plus test resource cleanup.
+  4. **04 - Monitoring & Prometheus Metrics**: Live Node Exporter metrics, historical time-series (`15m`/`1h`/`6h`/`24h`), cAdvisor Docker container stats, Prometheus targets, manual snapshot collection, and stored snapshots.
+  5. **05 - Alerts & Incident Management**: Threshold rules CRUD, rule evaluation, alert summary, acknowledge, resolve, and incident tracking.
+  6. **06 - RBAC & Security Verification**: Automated checks for `401 Unauthorized` (unauthenticated) and `403 Forbidden` (role enforcement), plus test resource cleanup.
 - `OpsPilot.local.postman_environment.json` — Local environment variables (`base_url = http://localhost:8000`, test user credentials, and auto-populated tokens/resource IDs).
 
 ## How to Import & Run in Postman
