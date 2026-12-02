@@ -95,8 +95,8 @@ export const MetricChart: React.FC<MetricChartProps> = ({
             const y = padTop + innerH - ratio * innerH;
             return (
               <g key={ratio}>
-                <line x1={padLeft} y1={y} x2={width - padRight} y2={y} stroke="#1e293b" strokeDasharray="3 3" />
-                <text x={padLeft - 6} y={y + 3} textAnchor="end" fill="#64748b" fontSize="10">
+                <line x1={padLeft} y1={y} x2={width - padRight} y2={y} stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                <text x={padLeft - 6} y={y + 3} textAnchor="end" fill="var(--text-muted)" fontSize="10" fontFamily="var(--font-mono)">
                   {formatY(ratio * yMax)}
                 </text>
               </g>
@@ -109,19 +109,19 @@ export const MetricChart: React.FC<MetricChartProps> = ({
               d={buildPath(s.key)}
               fill="none"
               stroke={s.color}
-              strokeWidth="2.2"
+              strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
           ))}
 
           {firstTime && (
-            <text x={padLeft} y={height - 6} fill="#64748b" fontSize="10">
+            <text x={padLeft} y={height - 6} fill="var(--text-muted)" fontSize="10" fontFamily="var(--font-mono)">
               {firstTime}
             </text>
           )}
           {lastTime && (
-            <text x={width - padRight} y={height - 6} textAnchor="end" fill="#64748b" fontSize="10">
+            <text x={width - padRight} y={height - 6} textAnchor="end" fill="var(--text-muted)" fontSize="10" fontFamily="var(--font-mono)">
               {lastTime}
             </text>
           )}

@@ -10,7 +10,9 @@ import {
   Search,
   Box,
   Cloud,
-  Terminal
+  Terminal,
+  List,
+  LayoutGrid
 } from 'lucide-react';
 import { InfrastructureResource, ResourceType, User } from '../../types';
 import { api } from '../../services/api';
@@ -30,6 +32,7 @@ export const ResourceList: React.FC<ResourceListProps> = ({
 }) => {
   const [filterType, setFilterType] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
   const [pingingId, setPingingId] = useState<string | null>(null);
 
   const canManage = currentUser?.role === 'ADMIN' || currentUser?.role === 'OPERATOR';
@@ -112,6 +115,14 @@ export const ResourceList: React.FC<ResourceListProps> = ({
             />
           </div>
 
+          <button
+            className="btn-refresh"
+            onClick={() => setViewMode(viewMode === 'table' ? 'cards' : 'table')}
+            title={viewMode === 'table' ? 'Switch to Card View' : 'Switch to Table View'}
+          >
+            {viewMode === 'table' ? <LayoutGrid size={15} /> : <List size={15} />}
+          </button>
+
           <button className="btn-refresh" onClick={onRefresh} title="Refresh Inventory">
             <RefreshCw size={15} />
           </button>
@@ -139,6 +150,70 @@ export const ResourceList: React.FC<ResourceListProps> = ({
               <Plus size={16} /> Register First Resource
             </button>
           )}
+        </div>
+      ) : viewMode === 'table' ? (
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>IP Address</th>
+                <th>Region / Host</th>
+                <th>Specs</th>
+                <th>OS</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((res) => (
+                <tr key={res.id}>
+                  <td>
+                    <div className="table-name-cell">
+                      {getTypeIcon(res.resource_type)}
+                      <strong>{res.name}</strong>
+                    </div>
+                  </td>
+                  <td><code>{res.resource_type}</code></td>
+                  <td>
+                    <span className={`badge-status ${getStatusClass(res.status)}`}>
+                      {res.status}
+                    </span>
+                  </td>
+                  <td><code>{res.ip_address || '—'}</code></td>
+                  <td>{res.region_or_dc || 'Local'}</td>
+                  <td>
+                    <code>
+                      {res.cpu_cores ?? '—'}c / {res.memory_gb ? `${res.memory_gb}G` : '—'} / {res.disk_gb ? `${res.disk_gb}G` : '—'}
+                    </code>
+                  </td>
+                  <td><small className="res-os">{res.os_info || 'Linux'}</small></td>
+                  <td>
+                    <div className="res-actions">
+                      <button
+                        className="btn-icon"
+                        onClick={() => handlePing(res.id)}
+                        disabled={pingingId === res.id}
+                        title="Ping / Probe Connection"
+                      >
+                        <RefreshCw size={13} className={pingingId === res.id ? 'spin' : ''} />
+                      </button>
+                      {canDelete && (
+                        <button
+                          className="btn-icon btn-danger"
+                          onClick={() => handleDelete(res.id, res.name)}
+                          title="Unregister Resource"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       ) : (
         <div className="resource-grid">

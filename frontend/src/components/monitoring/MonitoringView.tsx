@@ -24,6 +24,7 @@ import { MetricChart } from './MetricChart';
 interface MonitoringViewProps {
   currentUser: User | null;
   resources: InfrastructureResource[];
+  initialResourceId?: string;
   onRequireAuth: () => void;
 }
 
@@ -44,9 +45,16 @@ const formatUptime = (seconds: number | null) => {
 export const MonitoringView: React.FC<MonitoringViewProps> = ({
   currentUser,
   resources,
+  initialResourceId = '',
   onRequireAuth,
 }) => {
-  const [selectedResourceId, setSelectedResourceId] = useState<string>('');
+  const [selectedResourceId, setSelectedResourceId] = useState<string>(initialResourceId);
+
+  useEffect(() => {
+    if (initialResourceId) {
+      setSelectedResourceId(initialResourceId);
+    }
+  }, [initialResourceId]);
   const [range, setRange] = useState<'15m' | '1h' | '6h' | '24h'>('1h');
   const [live, setLive] = useState<LiveMetricsResponse | null>(null);
   const [history, setHistory] = useState<MetricHistoryPoint[]>([]);
