@@ -36,11 +36,11 @@ export const ResourceList: React.FC<ResourceListProps> = ({
   const canDelete = currentUser?.role === 'ADMIN';
 
   const filtered = resources.filter(r => {
-    const matchesType = filterType === 'ALL' || r.type === filterType;
+    const matchesType = filterType === 'ALL' || r.resource_type === filterType;
     const matchesSearch = 
       r.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (r.ipAddress && r.ipAddress.includes(searchQuery)) ||
-      (r.regionOrHost && r.regionOrHost.toLowerCase().includes(searchQuery.toLowerCase()));
+      (r.ip_address && r.ip_address.includes(searchQuery)) ||
+      (r.region_or_dc && r.region_or_dc.toLowerCase().includes(searchQuery.toLowerCase()));
     return matchesType && matchesSearch;
   });
 
@@ -146,8 +146,8 @@ export const ResourceList: React.FC<ResourceListProps> = ({
             <div className="resource-card" key={res.id}>
               <div className="res-card-top">
                 <div className="res-badge-type">
-                  {getTypeIcon(res.type)}
-                  <span>{res.type.replace('_', ' ')}</span>
+                  {getTypeIcon(res.resource_type)}
+                  <span>{(res.resource_type || 'LINUX_SERVER').replace('_', ' ')}</span>
                 </div>
                 <span className={`badge-status ${getStatusClass(res.status)}`}>
                   {res.status}
@@ -156,26 +156,26 @@ export const ResourceList: React.FC<ResourceListProps> = ({
 
               <div className="res-title-group">
                 <h4>{res.name}</h4>
-                <small>{res.ipAddress || 'No IP'} · {res.regionOrHost || 'Local'}</small>
+                <small>{res.ip_address || 'No IP'} · {res.region_or_dc || 'Local'}</small>
               </div>
 
               <div className="res-specs">
                 <div className="spec-pill">
                   <Cpu size={14} />
-                  <span>{res.cpuCores ?? '—'} vCPUs</span>
+                  <span>{res.cpu_cores ?? '—'} vCPUs</span>
                 </div>
                 <div className="spec-pill">
                   <Activity size={14} />
-                  <span>{res.memoryGb ? `${res.memoryGb} GB` : '—'}</span>
+                  <span>{res.memory_gb ? `${res.memory_gb} GB` : '—'}</span>
                 </div>
                 <div className="spec-pill">
                   <HardDrive size={14} />
-                  <span>{res.diskGb ? `${res.diskGb} GB` : '—'}</span>
+                  <span>{res.disk_gb ? `${res.disk_gb} GB` : '—'}</span>
                 </div>
               </div>
 
               <div className="res-card-footer">
-                <small className="res-os">{res.osInfo || 'Linux'}</small>
+                <small className="res-os">{res.os_info || 'Linux'}</small>
 
                 <div className="res-actions">
                   <button

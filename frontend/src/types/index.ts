@@ -22,15 +22,19 @@ export type ResourceStatus = 'ONLINE' | 'WARNING' | 'CRITICAL' | 'OFFLINE';
 export interface InfrastructureResource {
   id: string;
   name: string;
-  type: ResourceType;
-  ipAddress: string;
+  resource_type: ResourceType;
+  ip_address: string | null;
+  hostname?: string;
+  ssh_port?: number;
   status: ResourceStatus;
-  regionOrHost?: string;
-  osInfo?: string;
-  cpuCores?: number;
-  memoryGb?: number;
-  diskGb?: number;
-  lastSeen: string;
+  region_or_dc?: string;
+  os_info?: string;
+  cpu_cores?: number | null;
+  memory_mb?: number | null;
+  memory_gb?: number | null;
+  disk_gb?: number | null;
+  is_monitored?: boolean;
+  last_seen_at?: string | null;
 }
 
 export interface MetricSnapshot {
