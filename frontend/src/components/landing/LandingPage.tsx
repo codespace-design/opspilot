@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -12,6 +12,7 @@ import {
   Database,
   Lock,
   Moon,
+  Pause,
   Play,
   Server,
   ShieldCheck,
@@ -24,7 +25,7 @@ import { FinishId, OpsPilot3DStage } from './OpsPilot3DStage';
 
 interface LandingPageProps {
   theme: 'dark' | 'light';
-  backendHealth: 'checking' | 'ok' | 'offline';
+  backendHealth?: 'checking' | 'ok' | 'offline';
   currentUser: User | null;
   onToggleTheme: () => void;
   onNavigateLogin: () => void;
@@ -78,7 +79,6 @@ const HIGHLIGHTS = [
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   theme,
-  backendHealth,
   currentUser,
   onToggleTheme,
   onNavigateLogin,
@@ -89,6 +89,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [finish, setFinish] = useState<FinishId>(theme === 'light' ? 'glacier' : 'titanium');
   const [exploded, setExploded] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [carouselPaused, setCarouselPaused] = useState(false);
   const [stressLoad, setStressLoad] = useState(34);
   const [labPlaybookApproved, setLabPlaybookApproved] = useState(false);
   const [annualBilling, setAnnualBilling] = useState(true);
@@ -139,12 +141,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   };
 
   const stepCarousel = (dir: -1 | 1) => {
-    const next = Math.max(0, Math.min(HIGHLIGHTS.length - 1, activeSlide + dir));
+    const next = (activeSlide + dir + HIGHLIGHTS.length) % HIGHLIGHTS.length;
     setActiveSlide(next);
     if (trackRef.current) {
       trackRef.current.scrollTo({ left: next * 390, behavior: 'smooth' });
     }
   };
+
+  useEffect(() => {
+    if (!autoPlay || carouselPaused || carouselDragging) return;
+    const timer = window.setInterval(() => {
+      setActiveSlide((prev) => {
+        const next = (prev + 1) % HIGHLIGHTS.length;
+        if (trackRef.current) {
+          trackRef.current.scrollTo({ left: next * 390, behavior: 'smooth' });
+        }
+        return next;
+      });
+    }, 3500);
+    return () => window.clearInterval(timer);
+  }, [autoPlay, carouselPaused, carouselDragging]);
 
   const stressState =
     stressLoad >= 85 ? 'CRITICAL' : stressLoad >= 65 ? 'WARNING' : 'ONLINE';
@@ -217,17 +233,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
           <nav className="apple-nav-links">
             <button onClick={() => scrollTo('highlights')}>Highlights</button>
-            <button onClick={() => scrollTo('closer-look')}>3D Closer Look</button>
+            <button onClick={() => scrollTo('closer-look')}>3D Server Room</button>
             <button onClick={() => scrollTo('threshold-lab')}>Threshold Lab</button>
             <button onClick={() => scrollTo('specs')}>Tech Specs</button>
             <button onClick={() => scrollTo('pricing')}>Pricing</button>
           </nav>
 
           <div className="apple-nav-actions">
-            <span className={`ide-badge ${backendHealth === 'ok' ? 'badge-ok' : 'badge-neutral'}`}>
-              API {backendHealth.toUpperCase()}
-            </span>
-
             <button
               className="apple-ghost-btn"
               onClick={onToggleTheme}
@@ -300,7 +312,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 className="apple-text-link"
                 onClick={() => scrollTo('closer-look')}
               >
-                Take a 3D closer look →
+                Explore 3D server room →
               </button>
             </div>
           </div>
@@ -324,14 +336,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div>
               <p className="apple-eyebrow">CAPABILITIES</p>
               <h2>Get the highlights.</h2>
-              <p className="apple-muted">Drag horizontally or step through every OpsPilot module.</p>
+              <p className="apple-muted">
+                Cards advance automatically — drag horizontally or step through every OpsPilot module.
+              </p>
             </div>
 
             <div className="carousel-controls">
               <button
                 className="apple-circle-btn"
+                onClick={() => setAutoPlay((v) => !v)}
+                title={autoPlay ? 'Pause auto-slide' : 'Resume auto-slide'}
+                aria-label={autoPlay ? 'Pause auto-slide' : 'Resume auto-slide'}
+              >
+                {autoPlay ? <Pause size={14} /> : <Play size={14} />}
+              </button>
+              <button
+                className="apple-circle-btn"
                 onClick={() => stepCarousel(-1)}
-                disabled={activeSlide === 0}
                 title="Previous Highlight"
               >
                 <ChevronLeft size={16} />
@@ -339,7 +360,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 className="apple-circle-btn"
                 onClick={() => stepCarousel(1)}
-                disabled={activeSlide === HIGHLIGHTS.length - 1}
                 title="Next Highlight"
               >
                 <ChevronRight size={16} />
@@ -351,6 +371,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div
           ref={trackRef}
           className={`apple-carousel-track ${carouselDragging ? 'grabbing' : ''}`}
+          onMouseEnter={() => setCarouselPaused(true)}
+          onMouseLeave={() => setCarouselPaused(false)}
           onPointerDown={onTrackPointerDown}
           onPointerMove={onTrackPointerMove}
           onPointerUp={onTrackPointerUp}
@@ -402,16 +424,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* 3. Interactive 3D "Take a closer look." Architecture Inspector */}
+      {/* 3. Interactive 3D Server Room & VM Cluster Inspector */}
       <section id="closer-look" className="apple-section apple-alt-surface">
         <div className="apple-container">
           <div className="apple-section-head">
             <div>
-              <p className="apple-eyebrow">INTERACTIVE 3D ARCHITECTURE</p>
-              <h2>Take a closer look.</h2>
+              <p className="apple-eyebrow">INTERACTIVE 3D SERVER ROOM</p>
+              <h2>Navigate the 3D server room.</h2>
               <p className="apple-muted">
-                Drag 360° to inspect OpsPilot&apos;s stacked architecture, click glowing hotspots, explode
-                the control &amp; data planes, or switch studio finishes.
+                Drag with your mouse to inspect bare-metal Linux racks, Proxmox VMs, Docker
+                containers, and AWS EC2 uplinks, zoom in, or pull out live VM blades.
               </p>
             </div>
           </div>
