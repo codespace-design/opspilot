@@ -88,19 +88,20 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
   return (
     <div className="auth-page">
-      <header className="landing-nav">
-        <div className="landing-nav-inner">
-          <button className="landing-brand-btn" onClick={onBackHome}>
+      <header className="apple-subnav">
+        <div className="apple-subnav-inner">
+          <button className="apple-brand" onClick={onBackHome}>
             <Activity size={18} />
             <span>OpsPilot</span>
+            <span className="apple-pro-pill">PRO</span>
           </button>
 
-          <div className="landing-nav-actions">
-            <button className="ide-theme-btn" onClick={onToggleTheme}>
+          <div className="apple-nav-actions">
+            <button className="apple-ghost-btn" onClick={onToggleTheme}>
               {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
               <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
             </button>
-            <button className="btn-secondary" onClick={onBackHome}>
+            <button className="apple-pill-secondary" onClick={onBackHome}>
               <ArrowLeft size={14} /> Back to Home
             </button>
           </div>

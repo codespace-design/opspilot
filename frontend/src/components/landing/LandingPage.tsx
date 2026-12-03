@@ -1,26 +1,26 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
   ArrowRight,
   Bot,
-  Box,
   Check,
   CheckCircle2,
-  Cloud,
+  ChevronLeft,
+  ChevronRight,
   Cpu,
   Database,
-  HardDrive,
   Lock,
   Moon,
   Play,
   Server,
   ShieldCheck,
+  Sliders,
   Sun,
   Terminal,
-  Zap,
 } from 'lucide-react';
 import { User } from '../../types';
+import { FinishId, OpsPilot3DStage } from './OpsPilot3DStage';
 
 interface LandingPageProps {
   theme: 'dark' | 'light';
@@ -33,62 +33,46 @@ interface LandingPageProps {
   onSignOut: () => void;
 }
 
-interface DemoNode {
-  id: string;
-  name: string;
-  type: 'LINUX_SERVER' | 'DOCKER_CONTAINER' | 'PROXMOX_VM' | 'AWS_EC2';
-  ip: string;
-  region: string;
-  cpu: number;
-  ram: number;
-  disk: number;
-  status: 'ONLINE' | 'WARNING';
-}
-
-const DEMO_NODES: DemoNode[] = [
+const HIGHLIGHTS = [
   {
-    id: 'n1',
-    name: 'prod-edge-router-01',
-    type: 'LINUX_SERVER',
-    ip: '192.168.10.1',
-    region: 'Datacenter-Alpha',
-    cpu: 14.2,
-    ram: 48.6,
-    disk: 62.0,
-    status: 'ONLINE',
+    id: 'h1',
+    eyebrow: '01 · UNIFIED INVENTORY',
+    title: 'Every compute layer. One source of truth.',
+    body: 'Register bare-metal Linux hosts, Proxmox VMs, Docker containers, and AWS EC2 instances with live heartbeat probing and hardware specs.',
+    tags: ['LINUX_SERVER', 'PROXMOX_VM', 'DOCKER_CONTAINER', 'AWS_EC2'],
+    accent: '#38bdf8',
   },
   {
-    id: 'n2',
-    name: 'opspilot-redis',
-    type: 'DOCKER_CONTAINER',
-    ip: '172.20.0.4',
-    region: 'Local Docker',
-    cpu: 3.4,
-    ram: 21.5,
-    disk: 38.0,
-    status: 'ONLINE',
+    id: 'h2',
+    eyebrow: '02 · REAL-TIME TELEMETRY',
+    title: 'Prometheus + Node Exporter + cAdvisor at 15s cadence.',
+    body: 'Stream live CPU, RAM, disk, and per-container network throughput directly into interactive trend charts and 30-second Celery snapshots.',
+    tags: ['PromQL', '15s Scrape', 'cAdvisor', 'Node Exporter'],
+    accent: '#34d399',
   },
   {
-    id: 'n3',
-    name: 'pve-compute-vm-101',
-    type: 'PROXMOX_VM',
-    ip: '192.168.50.101',
-    region: 'PVE-Cluster-01',
-    cpu: 41.8,
-    ram: 69.2,
-    disk: 71.4,
-    status: 'ONLINE',
+    id: 'h3',
+    eyebrow: '03 · THRESHOLD ALERTING',
+    title: 'Catch breaches early. Track every incident.',
+    body: 'Define custom comparison rules across CPU, memory, disk, and host availability with role-guarded Acknowledge and Resolve lifecycles.',
+    tags: ['CRITICAL / WARNING', 'Incident Tracking', 'Auto-Eval'],
+    accent: '#f59e0b',
   },
   {
-    id: 'n4',
-    name: 'aws-ec2-worker-04',
-    type: 'AWS_EC2',
-    ip: '10.0.12.44',
-    region: 'ap-south-1',
-    cpu: 28.5,
-    ram: 54.0,
-    disk: 44.1,
-    status: 'ONLINE',
+    id: 'h4',
+    eyebrow: '04 · AI COPILOT & ANOMALY ML',
+    title: 'Evidence-backed troubleshooting, never guesswork.',
+    body: 'Grounds AI diagnostics in authorized metrics and alerts while Scikit-learn Isolation Forest flags abnormal utilization patterns.',
+    tags: ['Context RAG', 'Isolation Forest', 'Root Cause'],
+    accent: '#a78bfa',
+  },
+  {
+    id: 'h5',
+    eyebrow: '05 · CONTROLLED AUTOMATION',
+    title: 'Approval-gated Ansible. Zero arbitrary shell risk.',
+    body: 'Operators approve predefined remediation playbooks before execution, recording full stdout, stderr, and return codes in immutable audit logs.',
+    tags: ['Ansible Runner', 'Human-in-the-Loop', 'Audit Trail'],
+    accent: '#0071e3',
   },
 ];
 
@@ -102,69 +86,99 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onEnterConsole,
   onSignOut,
 }) => {
-  const [demoTab, setDemoTab] = useState<'telemetry' | 'inventory' | 'alerts' | 'automation'>('telemetry');
-  const [selectedNodeId, setSelectedNodeId] = useState<string>('n1');
-  const [spikeActive, setSpikeActive] = useState(false);
-  const [demoAlertState, setDemoAlertState] = useState<'ACTIVE' | 'ACKNOWLEDGED' | 'RESOLVED'>('ACTIVE');
-  const [demoFilter, setDemoFilter] = useState<string>('ALL');
-  const [playbookRan, setPlaybookRan] = useState(false);
+  const [finish, setFinish] = useState<FinishId>(theme === 'light' ? 'glacier' : 'titanium');
+  const [exploded, setExploded] = useState(false);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [stressLoad, setStressLoad] = useState(34);
+  const [labPlaybookApproved, setLabPlaybookApproved] = useState(false);
   const [annualBilling, setAnnualBilling] = useState(true);
-  const [demoEmail, setDemoEmail] = useState('');
-  const [demoSubmitted, setDemoSubmitted] = useState(false);
 
-  const selectedNode = DEMO_NODES.find((n) => n.id === selectedNodeId) || DEMO_NODES[0];
-  const displayedCpu = spikeActive && selectedNode.id === 'n1' ? 94.3 : selectedNode.cpu;
-  const displayedStatus = spikeActive && selectedNode.id === 'n1' ? 'CRITICAL' : selectedNode.status;
+  // Draggable horizontal carousel state
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const dragState = useRef({ active: false, startX: 0, scrollLeft: 0 });
+  const [carouselDragging, setCarouselDragging] = useState(false);
 
-  const filteredDemoNodes = DEMO_NODES.filter(
-    (n) => demoFilter === 'ALL' || n.type === demoFilter
-  );
-
-  const handleTriggerSpike = () => {
-    setSelectedNodeId('n1');
-    setSpikeActive((prev) => {
-      const next = !prev;
-      if (next) setDemoAlertState('ACTIVE');
-      return next;
-    });
-  };
-
-  const scrollToSection = (id: string) => {
+  const scrollTo = (id: string) => {
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const handleFinishChange = (nextFinish: FinishId) => {
+    setFinish(nextFinish);
+    if (nextFinish === 'glacier' && theme === 'dark') onToggleTheme();
+    if (nextFinish === 'titanium' && theme === 'light') onToggleTheme();
+  };
+
+  // Carousel drag handlers
+  const onTrackPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = trackRef.current;
+    if (!el) return;
+    dragState.current = {
+      active: true,
+      startX: e.clientX,
+      scrollLeft: el.scrollLeft,
+    };
+    setCarouselDragging(true);
+  };
+
+  const onTrackPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = trackRef.current;
+    if (!el || !dragState.current.active) return;
+    const dx = e.clientX - dragState.current.startX;
+    el.scrollLeft = dragState.current.scrollLeft - dx;
+  };
+
+  const onTrackPointerUp = () => {
+    dragState.current.active = false;
+    setCarouselDragging(false);
+    const el = trackRef.current;
+    if (!el) return;
+    const cardWidth = 390;
+    const idx = Math.max(0, Math.min(HIGHLIGHTS.length - 1, Math.round(el.scrollLeft / cardWidth)));
+    setActiveSlide(idx);
+  };
+
+  const stepCarousel = (dir: -1 | 1) => {
+    const next = Math.max(0, Math.min(HIGHLIGHTS.length - 1, activeSlide + dir));
+    setActiveSlide(next);
+    if (trackRef.current) {
+      trackRef.current.scrollTo({ left: next * 390, behavior: 'smooth' });
+    }
+  };
+
+  const stressState =
+    stressLoad >= 85 ? 'CRITICAL' : stressLoad >= 65 ? 'WARNING' : 'ONLINE';
+
   const pricingPlans = [
     {
       id: 'community',
-      name: 'Community Self-Hosted',
-      tagline: 'Open-source control plane for homelabs & small teams',
-      monthlyPrice: '$0',
-      annualPrice: '$0',
-      period: 'forever',
-      highlighted: false,
+      name: 'Community OSS',
+      subtitle: 'Self-hosted Docker Compose stack for homelabs & small teams.',
+      monthly: '$0',
+      annual: '$0',
+      cadence: 'forever',
+      featured: false,
       cta: 'Deploy Free',
-      features: [
-        'Up to 10 hybrid hosts & containers',
-        'Prometheus + Node Exporter + cAdvisor stack',
-        'JWT Auth & 3-role RBAC (Admin, Operator, Viewer)',
-        'Custom threshold rules & alert feed',
-        'Docker Compose single-command setup',
+      items: [
+        'Up to 10 Linux, Docker, Proxmox & EC2 targets',
+        'Prometheus + Node Exporter + cAdvisor scraping',
+        'JWT Auth + 3-Role RBAC (Admin, Operator, Viewer)',
+        'Threshold rules & incident lifecycle tracking',
       ],
     },
     {
       id: 'team',
       name: 'Team Pro',
-      tagline: 'Full AI troubleshooting & anomaly detection for DevOps teams',
-      monthlyPrice: '$29',
-      annualPrice: '$23',
-      period: 'per month',
-      highlighted: true,
+      subtitle: 'AI diagnostics, anomaly detection & team automation workflows.',
+      monthly: '$29',
+      annual: '$23',
+      cadence: 'per month',
+      featured: true,
       cta: 'Start 14-Day Trial',
-      features: [
-        'Up to 100 Linux, Proxmox, Docker & EC2 nodes',
+      items: [
+        'Up to 100 hybrid compute nodes & containers',
         '30s Celery Beat telemetry snapshots & 90d retention',
-        'AI Infrastructure Copilot with live metric context',
+        'AI Infrastructure Copilot grounded in live metrics',
         'Scikit-learn Isolation Forest anomaly scoring',
         'Approval-gated Ansible remediation playbooks',
       ],
@@ -172,49 +186,50 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     {
       id: 'enterprise',
       name: 'Enterprise Hybrid',
-      tagline: 'Multi-cluster governance, SSO & dedicated audit compliance',
-      monthlyPrice: 'Custom',
-      annualPrice: 'Custom',
-      period: 'annual license',
-      highlighted: false,
+      subtitle: 'Multi-cluster governance, SSO/SAML & immutable compliance logs.',
+      monthly: 'Custom',
+      annual: 'Custom',
+      cadence: 'annual license',
+      featured: false,
       cta: 'Book Architecture Demo',
-      features: [
-        'Unlimited hybrid & multi-region infrastructure',
-        'Multi-tenant organizations & SSO / SAML',
-        'Immutable Ansible execution & compliance audit log',
-        'Dedicated Prometheus federation & HA workers',
-        '24/7 engineering SLA & onboarding',
+      items: [
+        'Unlimited multi-region & on-prem infrastructure',
+        'Multi-organization RBAC & SSO / SAML integration',
+        'Federated Prometheus & high-availability workers',
+        'Full Ansible stdout/stderr compliance audit export',
       ],
     },
   ];
 
   return (
-    <div className="landing-page">
-      {/* Top Navigation */}
-      <header className="landing-nav">
-        <div className="landing-nav-inner">
-          <div className="landing-nav-left">
-            <button className="landing-brand-btn" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-              <Activity size={18} />
-              <span>OpsPilot</span>
-              <span className="ide-badge badge-neutral">v0.1</span>
-            </button>
+    <div className="apple-landing">
+      {/* Sticky Frosted Local Sub-Navigation */}
+      <header className="apple-subnav">
+        <div className="apple-subnav-inner">
+          <button
+            className="apple-brand"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          >
+            <Activity size={18} />
+            <span>OpsPilot</span>
+            <span className="apple-pro-pill">PRO</span>
+          </button>
 
-            <nav className="landing-links">
-              <button onClick={() => scrollToSection('features')}>Capabilities</button>
-              <button onClick={() => scrollToSection('demo')}>Interactive Demo</button>
-              <button onClick={() => scrollToSection('architecture')}>Architecture</button>
-              <button onClick={() => scrollToSection('pricing')}>Pricing</button>
-            </nav>
-          </div>
+          <nav className="apple-nav-links">
+            <button onClick={() => scrollTo('highlights')}>Highlights</button>
+            <button onClick={() => scrollTo('closer-look')}>3D Closer Look</button>
+            <button onClick={() => scrollTo('threshold-lab')}>Threshold Lab</button>
+            <button onClick={() => scrollTo('specs')}>Tech Specs</button>
+            <button onClick={() => scrollTo('pricing')}>Pricing</button>
+          </nav>
 
-          <div className="landing-nav-actions">
+          <div className="apple-nav-actions">
             <span className={`ide-badge ${backendHealth === 'ok' ? 'badge-ok' : 'badge-neutral'}`}>
-              API: {backendHealth.toUpperCase()}
+              API {backendHealth.toUpperCase()}
             </span>
 
             <button
-              className="ide-theme-btn"
+              className="apple-ghost-btn"
               onClick={onToggleTheme}
               title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
             >
@@ -224,20 +239,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             {currentUser ? (
               <>
-                <button className="btn-primary" onClick={onEnterConsole}>
-                  Open Console ({currentUser.username}) <ArrowRight size={14} />
+                <button className="apple-pill-cta" onClick={onEnterConsole}>
+                  Console ({currentUser.username})
                 </button>
-                <button className="btn-secondary" onClick={onSignOut}>
+                <button className="apple-ghost-btn" onClick={onSignOut}>
                   Sign Out
                 </button>
               </>
             ) : (
               <>
-                <button className="btn-secondary" onClick={onNavigateLogin}>
+                <button className="apple-ghost-btn" onClick={onNavigateLogin}>
                   Sign In
                 </button>
-                <button className="btn-primary" onClick={() => onNavigateRegister('community')}>
-                  Get Started <ArrowRight size={14} />
+                <button
+                  className="apple-pill-cta"
+                  onClick={() => onNavigateRegister('community')}
+                >
+                  Get Started
                 </button>
               </>
             )}
@@ -245,396 +263,349 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="landing-hero">
-        <div className="landing-container">
-          <div className="hero-badge-row">
-            <span className="ide-badge badge-ok">HYBRID CONTROL PLANE</span>
-            <span className="hero-stack-note">Django · React · Prometheus · Celery · Ansible</span>
-          </div>
+      {/* 1. Product Hero + Interactive 3D Stage */}
+      <section className="apple-hero">
+        <div className="apple-container apple-hero-grid">
+          <div className="apple-hero-copy">
+            <p className="apple-eyebrow">HYBRID INFRASTRUCTURE CONTROL PLANE</p>
+            <h1 className="apple-display-title">
+              OpsPilot.
+              <span>Total infrastructure clarity.</span>
+            </h1>
+            <p className="apple-hero-sub">
+              Built to unify bare-metal Linux servers, Proxmox VMs, Docker containers, and AWS EC2
+              into one bright, responsive workbench—backed by Prometheus telemetry, AI diagnostics,
+              and approval-gated Ansible automation.
+            </p>
 
-          <h1 className="landing-title">
-            Unified monitoring, AI diagnostics &amp; safe automation for hybrid infrastructure.
-          </h1>
-          <p className="landing-subtitle">
-            <strong>OpsPilot</strong> brings bare-metal Linux servers, Proxmox VMs, Docker containers,
-            and AWS EC2 instances into one developer-first workbench. Scrape live Prometheus metrics,
-            detect anomalies, investigate incidents, and execute approval-gated Ansible playbooks.
-          </p>
-
-          <div className="landing-cta-row">
-            {currentUser ? (
-              <button className="btn-primary btn-lg" onClick={onEnterConsole}>
-                Launch Workbench Console <ArrowRight size={16} />
-              </button>
-            ) : (
-              <>
-                <button className="btn-primary btn-lg" onClick={() => onNavigateRegister('community')}>
-                  Create Free Account <ArrowRight size={16} />
+            <div className="apple-cta-group">
+              {currentUser ? (
+                <button className="apple-pill-cta apple-pill-lg" onClick={onEnterConsole}>
+                  Open Control Plane <ArrowRight size={15} />
                 </button>
-                <button className="btn-secondary btn-lg" onClick={onNavigateLogin}>
-                  Sign In to Console
-                </button>
-              </>
-            )}
-            <button className="btn-secondary btn-lg" onClick={() => scrollToSection('demo')}>
-              <Play size={14} /> Try Interactive Demo
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Interactive Live Demo Sandbox */}
-      <section id="demo" className="landing-section">
-        <div className="landing-container">
-          <div className="section-head">
-            <div>
-              <small className="section-eyebrow">INTERACTIVE SANDBOX</small>
-              <h2>Test the OpsPilot Workflow Before Signing In</h2>
-              <p>Switch tabs, inspect nodes, simulate a CPU threshold breach, or dry-run an Ansible playbook.</p>
-            </div>
-
-            <div className="filter-pills">
-              <button
-                className={`filter-btn ${demoTab === 'telemetry' ? 'active' : ''}`}
-                onClick={() => setDemoTab('telemetry')}
-              >
-                Live Telemetry
-              </button>
-              <button
-                className={`filter-btn ${demoTab === 'inventory' ? 'active' : ''}`}
-                onClick={() => setDemoTab('inventory')}
-              >
-                Hybrid Inventory
-              </button>
-              <button
-                className={`filter-btn ${demoTab === 'alerts' ? 'active' : ''}`}
-                onClick={() => setDemoTab('alerts')}
-              >
-                Alert Flow {spikeActive && demoAlertState !== 'RESOLVED' ? '(1)' : ''}
-              </button>
-              <button
-                className={`filter-btn ${demoTab === 'automation' ? 'active' : ''}`}
-                onClick={() => setDemoTab('automation')}
-              >
-                Ansible Gate
-              </button>
-            </div>
-          </div>
-
-          <div className="demo-workbench">
-            {demoTab === 'telemetry' && (
-              <div className="demo-grid-2">
-                <div className="demo-node-list">
-                  <div className="demo-subhead">
-                    <span>SELECT TARGET NODE</span>
-                    <button
-                      className={`btn-xs ${spikeActive ? 'btn-xs-primary' : ''}`}
-                      onClick={handleTriggerSpike}
-                    >
-                      <Zap size={11} />
-                      {spikeActive ? 'Reset CPU Spike' : 'Simulate CPU Spike (94%)'}
-                    </button>
-                  </div>
-
-                  {DEMO_NODES.map((node) => (
-                    <button
-                      key={node.id}
-                      className={`demo-node-item ${selectedNodeId === node.id ? 'active' : ''}`}
-                      onClick={() => setSelectedNodeId(node.id)}
-                    >
-                      <div>
-                        <strong>{node.name}</strong>
-                        <small>{node.type} · {node.ip}</small>
-                      </div>
-                      <span
-                        className={`ide-badge ${
-                          spikeActive && node.id === 'n1' ? 'badge-status-critical' : 'badge-ok'
-                        }`}
-                      >
-                        {spikeActive && node.id === 'n1' ? '94.3%' : `${node.cpu}%`}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-
-                <div className="demo-telemetry-panel">
-                  <div className="demo-subhead">
-                    <span>NODE TELEMETRY: <code>{selectedNode.name}</code></span>
-                    <span
-                      className={`ide-badge ${
-                        displayedStatus === 'CRITICAL' ? 'badge-status-critical' : 'badge-ok'
-                      }`}
-                    >
-                      {displayedStatus}
-                    </span>
-                  </div>
-
-                  <div className="demo-kpis">
-                    <div className="card">
-                      <div className="card-head"><span>CPU</span><Cpu size={14} /></div>
-                      <strong>{displayedCpu.toFixed(1)}%</strong>
-                      <div className="meter-track">
-                        <div
-                          className="meter-fill"
-                          style={{
-                            width: `${displayedCpu}%`,
-                            background: displayedCpu > 85 ? 'var(--status-err)' : 'var(--accent)',
-                          }}
-                        />
-                      </div>
-                    </div>
-                    <div className="card">
-                      <div className="card-head"><span>RAM</span><Activity size={14} /></div>
-                      <strong>{selectedNode.ram.toFixed(1)}%</strong>
-                      <div className="meter-track">
-                        <div className="meter-fill" style={{ width: `${selectedNode.ram}%`, background: '#a78bfa' }} />
-                      </div>
-                    </div>
-                    <div className="card">
-                      <div className="card-head"><span>DISK</span><HardDrive size={14} /></div>
-                      <strong>{selectedNode.disk.toFixed(1)}%</strong>
-                      <div className="meter-track">
-                        <div className="meter-fill" style={{ width: `${selectedNode.disk}%`, background: 'var(--status-ok)' }} />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="demo-promql-box">
-                    <small>PROMQL QUERY</small>
-                    <code>
-                      100 - (avg(rate(node_cpu_seconds_total{'{'}instance="{selectedNode.ip}:9100",mode="idle"{'}'}[1m])) * 100)
-                    </code>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {demoTab === 'inventory' && (
-              <div className="demo-stack">
-                <div className="filter-pills">
-                  {['ALL', 'LINUX_SERVER', 'DOCKER_CONTAINER', 'PROXMOX_VM', 'AWS_EC2'].map((t) => (
-                    <button
-                      key={t}
-                      className={`filter-btn ${demoFilter === t ? 'active' : ''}`}
-                      onClick={() => setDemoFilter(t)}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="table-wrap">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>Resource</th>
-                        <th>Platform</th>
-                        <th>IP Address</th>
-                        <th>Region / Cluster</th>
-                        <th>CPU</th>
-                        <th>Memory</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredDemoNodes.map((n) => (
-                        <tr key={n.id}>
-                          <td><strong>{n.name}</strong></td>
-                          <td><code>{n.type}</code></td>
-                          <td><code>{n.ip}</code></td>
-                          <td>{n.region}</td>
-                          <td><code>{n.cpu}%</code></td>
-                          <td><code>{n.ram}%</code></td>
-                          <td><span className="ide-badge badge-ok">{n.status}</span></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-
-            {demoTab === 'alerts' && (
-              <div className="demo-stack">
-                <div className="alert-row">
-                  <div className="alert-main">
-                    <div className="alert-badges">
-                      <span className="badge-status badge-status-critical">CRITICAL</span>
-                      <span className="badge-phase">{demoAlertState}</span>
-                      <small className="res-os">prod-edge-router-01 · Rule: High CPU Utilization (&gt; 85%)</small>
-                    </div>
-                    <strong>High CPU Utilization on prod-edge-router-01</strong>
-                    <small className="res-os">
-                      Metric cpu_utilization_pct reported 94.3% (threshold: GT 85.0).
-                    </small>
-                  </div>
-                  <div className="res-actions">
-                    {demoAlertState === 'ACTIVE' && (
-                      <button className="btn-secondary" onClick={() => setDemoAlertState('ACKNOWLEDGED')}>
-                        Acknowledge
-                      </button>
-                    )}
-                    {demoAlertState !== 'RESOLVED' ? (
-                      <button className="btn-primary" onClick={() => setDemoAlertState('RESOLVED')}>
-                        Resolve Incident
-                      </button>
-                    ) : (
-                      <button className="btn-secondary" onClick={() => setDemoAlertState('ACTIVE')}>
-                        Re-open Demo Alert
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {demoTab === 'automation' && (
-              <div className="demo-stack">
-                <div className="demo-subhead">
-                  <span>PLAYBOOK: <code>playbooks/check_disk_and_service.yml</code> (Approval Required)</span>
-                  <button className="btn-primary" onClick={() => setPlaybookRan(true)}>
-                    <Play size={13} /> Approve &amp; Execute Dry-Run
+              ) : (
+                <>
+                  <button
+                    className="apple-pill-cta apple-pill-lg"
+                    onClick={() => onNavigateRegister('community')}
+                  >
+                    Create Free Account <ArrowRight size={15} />
                   </button>
-                </div>
-                <pre className="demo-code-block">
-{playbookRan
-  ? `[APPROVAL] Operator -> Approved by admin (JWT verified)
-[ANSIBLE]  ansible-playbook playbooks/check_disk_and_service.yml -i prod-edge-router-01
-PLAY [Verify service health and clear rotated logs] ****************************
-TASK [Gathering Facts] *********************************************************
-ok: [192.168.10.1]
-TASK [Check nginx & node_exporter systemd units] *******************************
-ok: [192.168.10.1] => {"status": "active", "uptime": "13h 06m"}
-PLAY RECAP *********************************************************************
-192.168.10.1 : ok=2 changed=0 unreachable=0 failed=0
-[AUDIT] Recorded execution #4092 in PostgreSQL audit log.`
-  : `# Click "Approve & Execute Dry-Run" to simulate a restricted Ansible action.
-- name: Verify service health and clear rotated logs
-  hosts: "{{ target_host }}"
-  become: yes
-  tasks:
-    - name: Check systemd unit status
-      ansible.builtin.systemd:
-        name: node_exporter
-        state: started`}
-                </pre>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Capabilities Grid */}
-      <section id="features" className="landing-section">
-        <div className="landing-container">
-          <div className="section-head">
-            <div>
-              <small className="section-eyebrow">CORE MODULES</small>
-              <h2>Everything Required for Hybrid Infrastructure Ops</h2>
-            </div>
-          </div>
-
-          <div className="landing-features-grid">
-            <article className="feature-card">
-              <Server size={18} />
-              <h3>Unified Hybrid Inventory</h3>
-              <p>Register and probe Linux servers, Proxmox VMs, Docker containers, and AWS EC2 instances with credential mapping.</p>
-            </article>
-            <article className="feature-card">
-              <Activity size={18} />
-              <h3>Prometheus + Exporters</h3>
-              <p>Real-time CPU, RAM, disk, and network I/O feeds from Node Exporter and cAdvisor, backed by 30s Celery snapshots.</p>
-            </article>
-            <article className="feature-card">
-              <AlertTriangle size={18} />
-              <h3>Threshold Alerts &amp; Incidents</h3>
-              <p>Configurable severity rules that open trackable incidents with role-guarded Acknowledge &amp; Resolve workflows.</p>
-            </article>
-            <article className="feature-card">
-              <Bot size={18} />
-              <h3>AI Troubleshooting Copilot</h3>
-              <p>Context-grounded assistant querying real authorized metrics, alert history, and host specs before suggesting fixes.</p>
-            </article>
-            <article className="feature-card">
-              <ShieldCheck size={18} />
-              <h3>JWT &amp; 3-Tier RBAC</h3>
-              <p>Dedicated ADMIN, OPERATOR, and VIEWER access controls enforced across every REST endpoint and UI action.</p>
-            </article>
-            <article className="feature-card">
-              <Terminal size={18} />
-              <h3>Approval-Gated Ansible</h3>
-              <p>No arbitrary LLM shell commands—only curated, human-approved Ansible playbooks with full stdout/stderr audit trails.</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      {/* Architecture Section */}
-      <section id="architecture" className="landing-section">
-        <div className="landing-container">
-          <div className="section-head">
-            <div>
-              <small className="section-eyebrow">SYSTEM ARCHITECTURE</small>
-              <h2>Control Plane &amp; Data Plane Separation</h2>
-            </div>
-          </div>
-
-          <div className="arch-grid">
-            <div className="panel">
-              <div className="panel-title">
-                <div>
-                  <h2>Control Plane</h2>
-                  <p>Central governance, persistence, alerting, and orchestration</p>
-                </div>
-                <Database size={18} />
-              </div>
-              <ul className="arch-list">
-                <li><strong>React + TypeScript Workbench:</strong> Light/Dark developer UI on port <code>5173</code></li>
-                <li><strong>Django REST Framework:</strong> JWT auth, RBAC &amp; OpenAPI docs on port <code>8000</code></li>
-                <li><strong>PostgreSQL 16 &amp; Redis 7:</strong> Persistent inventory, alerts, and Celery broker</li>
-                <li><strong>Celery Worker &amp; Beat:</strong> Periodic metric snapshots &amp; rule evaluation</li>
-              </ul>
-            </div>
-
-            <div className="panel">
-              <div className="panel-title">
-                <div>
-                  <h2>Data Plane</h2>
-                  <p>Monitored hybrid compute &amp; restricted execution targets</p>
-                </div>
-                <Box size={18} />
-              </div>
-              <ul className="arch-list">
-                <li><strong>Prometheus TSDB (:9090):</strong> Scrapes targets every <code>15s</code></li>
-                <li><strong>Node Exporter (:9100):</strong> Host CPU, memory, disk &amp; network telemetry</li>
-                <li><strong>cAdvisor (:8080):</strong> Per-container CPU, working-set RAM &amp; network I/O</li>
-                <li><strong>Hybrid Integrations:</strong> Proxmox VE, AWS Boto3, Docker API &amp; Ansible</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Pricing Section */}
-      <section id="pricing" className="landing-section">
-        <div className="landing-container">
-          <div className="section-head">
-            <div>
-              <small className="section-eyebrow">DEPLOYMENT TIERS</small>
-              <h2>Simple Licensing for Self-Hosted &amp; Teams</h2>
-              <p>Start free with Docker Compose or scale across multi-cloud teams.</p>
-            </div>
-
-            <div className="billing-toggle">
+                  <button className="apple-pill-secondary apple-pill-lg" onClick={onNavigateLogin}>
+                    Sign In
+                  </button>
+                </>
+              )}
               <button
-                className={`filter-btn ${!annualBilling ? 'active' : ''}`}
+                className="apple-text-link"
+                onClick={() => scrollTo('closer-look')}
+              >
+                Take a 3D closer look →
+              </button>
+            </div>
+          </div>
+
+          <div className="apple-hero-3d">
+            <OpsPilot3DStage
+              finish={finish}
+              exploded={false}
+              stressLevel={stressLoad}
+              compact
+              theme={theme}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Draggable "Get the highlights." Story Carousel */}
+      <section id="highlights" className="apple-section">
+        <div className="apple-container">
+          <div className="apple-section-head">
+            <div>
+              <p className="apple-eyebrow">CAPABILITIES</p>
+              <h2>Get the highlights.</h2>
+              <p className="apple-muted">Drag horizontally or step through every OpsPilot module.</p>
+            </div>
+
+            <div className="carousel-controls">
+              <button
+                className="apple-circle-btn"
+                onClick={() => stepCarousel(-1)}
+                disabled={activeSlide === 0}
+                title="Previous Highlight"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                className="apple-circle-btn"
+                onClick={() => stepCarousel(1)}
+                disabled={activeSlide === HIGHLIGHTS.length - 1}
+                title="Next Highlight"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div
+          ref={trackRef}
+          className={`apple-carousel-track ${carouselDragging ? 'grabbing' : ''}`}
+          onPointerDown={onTrackPointerDown}
+          onPointerMove={onTrackPointerMove}
+          onPointerUp={onTrackPointerUp}
+          onPointerLeave={onTrackPointerUp}
+        >
+          {HIGHLIGHTS.map((item, idx) => (
+            <article
+              key={item.id}
+              className={`apple-highlight-card ${activeSlide === idx ? 'active' : ''}`}
+              onClick={() => {
+                setActiveSlide(idx);
+                if (trackRef.current) {
+                  trackRef.current.scrollTo({ left: idx * 390, behavior: 'smooth' });
+                }
+              }}
+            >
+              <span className="highlight-eyebrow" style={{ color: item.accent }}>
+                {item.eyebrow}
+              </span>
+              <h3>{item.title}</h3>
+              <p>{item.body}</p>
+              <div className="highlight-tags">
+                {item.tags.map((t) => (
+                  <span key={t} className="spec-pill">
+                    {t}
+                  </span>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <div className="apple-container">
+          <div className="carousel-dots">
+            {HIGHLIGHTS.map((h, i) => (
+              <button
+                key={h.id}
+                className={`carousel-dot ${activeSlide === i ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveSlide(i);
+                  if (trackRef.current) {
+                    trackRef.current.scrollTo({ left: i * 390, behavior: 'smooth' });
+                  }
+                }}
+                aria-label={`Slide ${i + 1}`}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Interactive 3D "Take a closer look." Architecture Inspector */}
+      <section id="closer-look" className="apple-section apple-alt-surface">
+        <div className="apple-container">
+          <div className="apple-section-head">
+            <div>
+              <p className="apple-eyebrow">INTERACTIVE 3D ARCHITECTURE</p>
+              <h2>Take a closer look.</h2>
+              <p className="apple-muted">
+                Drag 360° to inspect OpsPilot&apos;s stacked architecture, click glowing hotspots, explode
+                the control &amp; data planes, or switch studio finishes.
+              </p>
+            </div>
+          </div>
+
+          <OpsPilot3DStage
+            finish={finish}
+            onChangeFinish={handleFinishChange}
+            exploded={exploded}
+            onToggleExploded={() => setExploded((v) => !v)}
+            stressLevel={stressLoad}
+            theme={theme}
+          />
+        </div>
+      </section>
+
+      {/* 4. Interactive "Threshold & Remediation Lab" (Slider Scrubber) */}
+      <section id="threshold-lab" className="apple-section">
+        <div className="apple-container">
+          <div className="apple-section-head">
+            <div>
+              <p className="apple-eyebrow">LIVE TELEMETRY SIMULATION</p>
+              <h2>Drag the load. Watch OpsPilot react.</h2>
+              <p className="apple-muted">
+                Scrub CPU utilization from idle to critical overload to see real-time rule evaluation,
+                incident creation, and approval-gated Ansible remediation.
+              </p>
+            </div>
+          </div>
+
+          <div className="lab-card">
+            <div className="lab-slider-pane">
+              <div className="lab-slider-head">
+                <span className="lab-label">
+                  <Sliders size={15} /> Simulated Host Load
+                </span>
+                <span
+                  className={`ide-badge ${
+                    stressState === 'CRITICAL'
+                      ? 'badge-status-critical'
+                      : stressState === 'WARNING'
+                      ? 'badge-status-warning'
+                      : 'badge-ok'
+                  }`}
+                >
+                  {stressState} · {stressLoad}%
+                </span>
+              </div>
+
+              <input
+                type="range"
+                min={10}
+                max={98}
+                value={stressLoad}
+                onChange={(e) => {
+                  setStressLoad(Number(e.target.value));
+                  setLabPlaybookApproved(false);
+                }}
+                className="apple-range-slider"
+              />
+
+              <div className="lab-scale-ticks">
+                <span>10% Idle</span>
+                <span>65% Warning</span>
+                <span>85% Critical Breach</span>
+                <span>98% Peak</span>
+              </div>
+
+              <div className="lab-promql-preview">
+                <small>PROMETHEUS RULE EVALUATION</small>
+                <code>
+                  {stressLoad >= 85
+                    ? `ALERT: High CPU Utilization -> ${stressLoad}.0% > 85.0% (INCIDENT OPEN)`
+                    : stressLoad >= 65
+                    ? `ELEVATED: CPU approaching threshold (${stressLoad}.0% / 85.0%)`
+                    : `HEALTHY: CPU at ${stressLoad}.0% — within baseline envelope`}
+                </code>
+              </div>
+            </div>
+
+            <div className="lab-reaction-pane">
+              {stressLoad >= 85 ? (
+                <div className="lab-incident-box">
+                  <div className="lab-incident-head">
+                    <AlertTriangle size={18} className="text-err" />
+                    <div>
+                      <strong>Incident #OP-4092 Triggered</strong>
+                      <small>prod-edge-router-01 · cpu_utilization_pct = {stressLoad}%</small>
+                    </div>
+                  </div>
+                  <p>
+                    AI Copilot diagnoses elevated worker threads and proposes a pre-approved
+                    Ansible health &amp; service check playbook.
+                  </p>
+
+                  {labPlaybookApproved ? (
+                    <div className="lab-audit-ok">
+                      <CheckCircle2 size={16} className="text-ok" />
+                      <span>
+                        Playbook <code>check_and_stabilize.yml</code> executed &amp; logged to audit history.
+                      </span>
+                    </div>
+                  ) : (
+                    <button
+                      className="apple-pill-cta"
+                      onClick={() => setLabPlaybookApproved(true)}
+                    >
+                      <Play size={13} /> Approve &amp; Run Ansible Playbook
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="lab-healthy-box">
+                  <CheckCircle2 size={24} className="text-ok" />
+                  <strong>All systems operating normally</strong>
+                  <p>
+                    Drag the slider above <strong>85%</strong> to trigger a live threshold violation
+                    and test the Incident + Ansible approval workflow.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Technical Specifications Matrix */}
+      <section id="specs" className="apple-section apple-alt-surface">
+        <div className="apple-container">
+          <div className="apple-section-head">
+            <div>
+              <p className="apple-eyebrow">ARCHITECTURE SPECS</p>
+              <h2>Engineered with proven open infrastructure tools.</h2>
+            </div>
+          </div>
+
+          <div className="specs-grid-4">
+            <div className="spec-card">
+              <Server size={18} />
+              <h3>Control Plane</h3>
+              <ul>
+                <li>React 19 + TypeScript + Vite (:5173)</li>
+                <li>Django 5.2 + DRF + OpenAPI (:8000)</li>
+                <li>PostgreSQL 16 + Redis 7 + Celery Beat</li>
+              </ul>
+            </div>
+            <div className="spec-card">
+              <Cpu size={18} />
+              <h3>Telemetry Stack</h3>
+              <ul>
+                <li>Prometheus v3.5.0 TSDB (:9090)</li>
+                <li>Node Exporter Host Metrics (:9100)</li>
+                <li>cAdvisor Container Metrics (:8080)</li>
+              </ul>
+            </div>
+            <div className="spec-card">
+              <Bot size={18} />
+              <h3>Intelligence &amp; ML</h3>
+              <ul>
+                <li>Context-grounded AI Troubleshooting</li>
+                <li>Scikit-learn Isolation Forest scoring</li>
+                <li>Automated Alert &amp; Incident correlation</li>
+              </ul>
+            </div>
+            <div className="spec-card">
+              <ShieldCheck size={18} />
+              <h3>Security &amp; Automation</h3>
+              <ul>
+                <li>JWT Bearer Auth + Token Rotation</li>
+                <li>3-Tier RBAC (Admin / Operator / Viewer)</li>
+                <li>Approval-gated Ansible Playbooks</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Pricing & Deployment Plans */}
+      <section id="pricing" className="apple-section">
+        <div className="apple-container">
+          <div className="apple-section-head">
+            <div>
+              <p className="apple-eyebrow">DEPLOYMENT &amp; PRICING</p>
+              <h2>Start free. Scale across hybrid infrastructure.</h2>
+            </div>
+
+            <div className="apple-segmented">
+              <button
+                className={!annualBilling ? 'active' : ''}
                 onClick={() => setAnnualBilling(false)}
               >
                 Monthly
               </button>
               <button
-                className={`filter-btn ${annualBilling ? 'active' : ''}`}
+                className={annualBilling ? 'active' : ''}
                 onClick={() => setAnnualBilling(true)}
               >
                 Annual (Save 20%)
@@ -643,102 +614,69 @@ PLAY RECAP *********************************************************************
           </div>
 
           <div className="pricing-grid">
-            {pricingPlans.map((plan) => {
-              const price = annualBilling ? plan.annualPrice : plan.monthlyPrice;
-              return (
-                <article
-                  key={plan.id}
-                  className={`pricing-card ${plan.highlighted ? 'pricing-highlighted' : ''}`}
-                >
-                  <div className="pricing-head">
-                    <div className="pricing-title-row">
-                      <h3>{plan.name}</h3>
-                      {plan.highlighted && <span className="ide-badge badge-ok">POPULAR</span>}
-                    </div>
-                    <p>{plan.tagline}</p>
-                  </div>
-
-                  <div className="pricing-price">
-                    <strong>{price}</strong>
-                    <span>{plan.period}</span>
-                  </div>
-
-                  <ul className="pricing-features">
-                    {plan.features.map((feat) => (
-                      <li key={feat}>
-                        <Check size={14} className="text-ok" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <button
-                    className={plan.highlighted ? 'btn-primary pricing-btn' : 'btn-secondary pricing-btn'}
-                    onClick={() => (currentUser ? onEnterConsole() : onNavigateRegister(plan.id))}
-                  >
-                    {currentUser ? 'Open Console' : plan.cta}
-                  </button>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Interactive Demo / Walkthrough Request */}
-      <section className="landing-section">
-        <div className="landing-container">
-          <div className="demo-cta-banner">
-            <div>
-              <h3>Ready to monitor your own infrastructure?</h3>
-              <p>Register an account to access the live console, or request a guided walkthrough.</p>
-            </div>
-
-            {demoSubmitted ? (
-              <div className="demo-submitted-pill">
-                <CheckCircle2 size={16} className="text-ok" />
-                <span>Demo request logged for <strong>{demoEmail}</strong>. Create an account to test immediately!</span>
-              </div>
-            ) : (
-              <form
-                className="demo-request-form"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (demoEmail.trim()) setDemoSubmitted(true);
-                }}
+            {pricingPlans.map((plan) => (
+              <article
+                key={plan.id}
+                className={`apple-price-card ${plan.featured ? 'featured' : ''}`}
               >
-                <input
-                  type="email"
-                  required
-                  value={demoEmail}
-                  onChange={(e) => setDemoEmail(e.target.value)}
-                  placeholder="you@company.com"
-                />
-                <button type="submit" className="btn-secondary">
-                  Request Demo
-                </button>
+                <div className="pricing-head">
+                  <div className="pricing-title-row">
+                    <h3>{plan.name}</h3>
+                    {plan.featured && <span className="ide-badge badge-ok">RECOMMENDED</span>}
+                  </div>
+                  <p>{plan.subtitle}</p>
+                </div>
+
+                <div className="pricing-price">
+                  <strong>{annualBilling ? plan.annual : plan.monthly}</strong>
+                  <span>{plan.cadence}</span>
+                </div>
+
+                <ul className="pricing-features">
+                  {plan.items.map((feat) => (
+                    <li key={feat}>
+                      <Check size={14} className="text-ok" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+
                 <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => (currentUser ? onEnterConsole() : onNavigateRegister('team'))}
+                  className={
+                    plan.featured ? 'apple-pill-cta pricing-btn' : 'apple-pill-secondary pricing-btn'
+                  }
+                  onClick={() => (currentUser ? onEnterConsole() : onNavigateRegister(plan.id))}
                 >
-                  {currentUser ? 'Open Console' : 'Register Now'}
+                  {currentUser ? 'Open Console' : plan.cta}
                 </button>
-              </form>
-            )}
+              </article>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="landing-footer">
-        <div className="landing-container landing-footer-inner">
-          <span>
-            <Lock size={12} /> OpsPilot — AI-Powered Hybrid Infrastructure Monitoring &amp; Automation
-          </span>
-          <span>
-            <Cloud size={12} /> GitHub: codespace-design/opspilot
-          </span>
+      {/* Product Footer */}
+      <footer className="apple-footer">
+        <div className="apple-container apple-footer-inner">
+          <div className="footer-brand-col">
+            <span className="footer-logo">
+              <Activity size={15} /> OpsPilot
+            </span>
+            <small>
+              <Lock size={11} /> Hybrid Infrastructure Monitoring, AI Diagnostics &amp; Ansible Automation
+            </small>
+          </div>
+
+          <div className="footer-links-row">
+            <button onClick={onNavigateLogin}>Sign In</button>
+            <button onClick={() => onNavigateRegister('community')}>Register</button>
+            <a href="http://localhost:8000/api/docs/" target="_blank" rel="noreferrer">
+              <Database size={12} /> API Docs
+            </a>
+            <a href="https://github.com/codespace-design/opspilot" target="_blank" rel="noreferrer">
+              <Terminal size={12} /> GitHub
+            </a>
+          </div>
         </div>
       </footer>
     </div>
