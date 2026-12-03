@@ -251,10 +251,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="gf-hero-brand-emblem">
-                <OpsPilotLogo size={64} showText />
-              </div>
-
               <h1 className="gf-hero-h1">
                 Your Entire Infrastructure. One Intelligent Control Plane.
               </h1>

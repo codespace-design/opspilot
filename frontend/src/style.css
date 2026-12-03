@@ -6498,6 +6498,31 @@ code {
    OpsPilot Falcon-Container Emblem & Sequential Telemetry Animations (.opsp-logo-*)
    ========================================================================== */
 
+.apple-brand-lockup,
+.apple-brand,
+.ide-logo-btn {
+  background: transparent !important;
+  border: none !important;
+  padding: 4px 6px;
+  margin: 0;
+  box-shadow: none !important;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  appearance: none;
+  outline: none;
+}
+
+.opsp-navbar-inner {
+  min-height: 70px;
+}
+
+.auth-logo-mark {
+  background: transparent !important;
+}
+
 .opsp-logo-lockup {
   display: inline-flex;
   flex-direction: column;
