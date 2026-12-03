@@ -15,7 +15,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { NLP_SUGGESTED_PROMPTS } from '../../utils/nlpAssistant';
-import { OpsPilotLogo } from '../common/OpsPilotLogo';
 
 const ARCH_LAYERS = [
   {
@@ -131,7 +130,6 @@ export const IntelligenceAutomationSections: React.FC<IntelligenceAutomationProp
                     <div className="raven-portrait-ring pulsing">
                       <img src="/raven-avatar.jpg" alt="Raven" className="raven-portrait-img" />
                     </div>
-                    <OpsPilotLogo size={42} showText={false} animated />
                   </div>
                   <h4>Hi, I&apos;m Raven</h4>
                   <p>

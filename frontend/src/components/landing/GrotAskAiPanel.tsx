@@ -10,7 +10,6 @@ import {
   ThumbsUp,
 } from 'lucide-react';
 import { NlpResponse, runNlpQuery } from '../../utils/nlpAssistant';
-import { OpsPilotLogo } from '../common/OpsPilotLogo';
 
 interface RavenTurn {
   id: number;
@@ -238,40 +237,40 @@ export const GrotAskAiPanel: React.FC<GrotAskAiPanelProps> = ({
 
   return (
     <section className="raven-stage">
-      {/* Subtle Top Atmospheric Gradient Strip matching Grafana Ask AI Screen */}
       <div className="raven-top-wash" aria-hidden="true" />
 
-      <div className="raven-center-col">
-        <div className="raven-top-actions">
-          <button type="button" className="grot-back-btn" onClick={onClose}>
-            <ArrowLeft size={13} /> Back to Overview
-          </button>
-        </div>
+      <div className="raven-scroll-area">
+        <div className="raven-center-col">
+          <div className="raven-top-actions">
+            <button type="button" className="grot-back-btn" onClick={onClose}>
+              <ArrowLeft size={13} /> Back to Overview
+            </button>
+          </div>
 
-        <div className="raven-thread">
-          {turns.map((turn, idx) => {
-            const isLatest = idx === turns.length - 1;
-            const activePhase: AgentPhase = isLatest ? phase : 'done';
-            const isBusy = activePhase !== 'done';
+          <div className="raven-thread">
+            {turns.map((turn, idx) => {
+              const isLatest = idx === turns.length - 1;
+              const activePhase: AgentPhase = isLatest ? phase : 'done';
+              const isBusy = activePhase !== 'done';
 
-            return (
-              <div key={turn.id} className="raven-turn">
-                {/* Right-Aligned Dark Question Bubble */}
-                <div className="raven-user-row">
-                  <div className="raven-user-pill">{turn.question}</div>
-                </div>
-
-                {/* Single Clean Centered Card matching Grafana Grot Screenshot */}
-                <div className={`raven-card ${isBusy ? 'is-active' : ''}`}>
-                  <div className="raven-card-header">
-                    <div className={`raven-portrait-ring ${isBusy ? 'pulsing' : ''}`}>
-                      <img src="/raven-avatar.jpg" alt="Raven" className="raven-portrait-img" />
-                    </div>
-                    <strong>Raven</strong>
-                    <div className="raven-header-right">
-                      <OpsPilotLogo size={22} showText={false} animated={isBusy} />
-                    </div>
+              return (
+                <div key={turn.id} className="raven-turn">
+                  {/* Right-Aligned Dark Question Bubble */}
+                  <div className="raven-user-row">
+                    <div className="raven-user-pill">{turn.question}</div>
                   </div>
+
+                  {/* Clean Centered Card with Only Raven Avatar */}
+                  <div className={`raven-card ${isBusy ? 'is-active' : ''}`}>
+                    <div className="raven-card-header">
+                      <div className={`raven-portrait-ring ${isBusy ? 'pulsing' : ''}`}>
+                        <img src="/raven-avatar.jpg" alt="Raven" className="raven-portrait-img" />
+                      </div>
+                      <strong>Raven</strong>
+                      <span className="raven-status-chip">
+                        {activePhase === 'done' ? 'AI Assistant' : 'Responding'}
+                      </span>
+                    </div>
 
                   {(activePhase === 'thinking' || activePhase === 'searching') && (
                     <div className="raven-thinking-row">
@@ -347,9 +346,10 @@ export const GrotAskAiPanel: React.FC<GrotAskAiPanelProps> = ({
           })}
           <div ref={bottomRef} />
         </div>
+        </div>
       </div>
 
-      {/* Pinned Clean Bottom Input Bar matching Image 1 ("What do you want to know?") */}
+      {/* Pinned Non-Overlapping Bottom Input Dock */}
       <div className="raven-bottom-bar-wrap">
         <form className="raven-bottom-pill" onSubmit={handleSubmit}>
           <span className="gf-ask-label">
