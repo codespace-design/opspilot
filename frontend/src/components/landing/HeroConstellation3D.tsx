@@ -1,36 +1,71 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Cloud, Cpu, Layers, Server } from 'lucide-react';
 
 interface HeroConstellation3DProps {
   theme: 'dark' | 'light';
 }
 
-function createModuleLabel(text: string, sub: string, accent: string): THREE.CanvasTexture {
+/** High-DPI perforated chassis grille + brushed aluminum normal/color detail texture */
+function createPerforatedVentTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
-  canvas.height = 128;
+  canvas.height = 192;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#0c1220';
-  ctx.fillRect(0, 0, 512, 128);
-  ctx.fillStyle = accent;
-  ctx.fillRect(0, 0, 12, 128);
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(1.5, 1.5, 509, 125);
+  ctx.fillStyle = '#182030';
+  ctx.fillRect(0, 0, 512, 192);
 
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = '700 32px "Cascadia Code", Consolas, monospace';
-  ctx.fillText(text, 30, 58);
+  // Subtle horizontal brushed-metal striations
+  for (let y = 0; y < 192; y += 3) {
+    ctx.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.08)';
+    ctx.fillRect(0, y, 512, 1.5);
+  }
 
-  ctx.fillStyle = accent;
-  ctx.font = '600 21px "Cascadia Code", Consolas, monospace';
-  ctx.fillText(sub, 30, 96);
+  // Left handle & drive bay dividers
+  ctx.fillStyle = '#090d16';
+  for (let i = 0; i < 6; i++) {
+    const bx = 26 + i * 74;
+    ctx.fillRect(bx, 28, 62, 136);
+    ctx.strokeStyle = '#3b4963';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, 28, 62, 136);
+
+    // Fine micro-mesh holes inside each drive carrier
+    ctx.fillStyle = '#03050a';
+    for (let hx = bx + 10; hx < bx + 54; hx += 10) {
+      for (let hy = 46; hy < 146; hy += 12) {
+        ctx.fillRect(hx, hy, 5, 5);
+      }
+    }
+    ctx.fillStyle = '#090d16';
+
+    // Drive latch metallic tab
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(bx + 8, 148, 22, 6);
+    ctx.fillStyle = '#090d16';
+  }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+/** Subtle radial ground contact shadow texture */
+function createContactShadowTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+  const g = ctx.createRadialGradient(128, 128, 12, 128, 128, 120);
+  g.addColorStop(0, 'rgba(2, 6, 23, 0.34)');
+  g.addColorStop(0.55, 'rgba(2, 6, 23, 0.12)');
+  g.addColorStop(1, 'rgba(2, 6, 23, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(canvas);
 }
 
 export const HeroConstellation3D: React.FC<HeroConstellation3DProps> = ({ theme }) => {
@@ -39,21 +74,26 @@ export const HeroConstellation3D: React.FC<HeroConstellation3DProps> = ({ theme 
 
   const pointerRef = useRef({ nx: 0, ny: 0 });
   const handlesRef = useRef<{
-    scene: THREE.Scene;
     ambient: THREE.AmbientLight;
     key: THREE.DirectionalLight;
-    metalMat: THREE.MeshStandardMaterial;
-    glassMat: THREE.MeshPhysicalMaterial;
+    fillLight: THREE.DirectionalLight;
+    chassisMat: THREE.MeshStandardMaterial;
+    darkTrimMat: THREE.MeshStandardMaterial;
+    brushedSilverMat: THREE.MeshStandardMaterial;
+    glassShellMat: THREE.MeshPhysicalMaterial;
   } | null>(null);
 
   useEffect(() => {
     const h = handlesRef.current;
     if (!h) return;
     const isDark = theme === 'dark';
-    h.ambient.intensity = isDark ? 0.8 : 1.35;
-    h.key.intensity = isDark ? 1.85 : 2.3;
-    h.metalMat.color.set(isDark ? '#1e293b' : '#cbd5e1');
-    h.glassMat.color.set(isDark ? '#38bdf8' : '#0284c7');
+    h.ambient.intensity = isDark ? 0.55 : 0.85;
+    h.key.intensity = isDark ? 2.1 : 2.5;
+    h.fillLight.intensity = isDark ? 0.9 : 1.15;
+    h.chassisMat.color.set(isDark ? '#273246' : '#cfd8e6');
+    h.darkTrimMat.color.set(isDark ? '#182234' : '#475569');
+    h.brushedSilverMat.color.set(isDark ? '#94a3b8' : '#e2e8f0');
+    h.glassShellMat.color.set(isDark ? '#7dd3fc' : '#38bdf8');
   }, [theme]);
 
   useEffect(() => {
@@ -73,85 +113,163 @@ export const HeroConstellation3D: React.FC<HeroConstellation3DProps> = ({ theme 
     }
 
     const w = container.clientWidth || 560;
-    const h = container.clientHeight || 480;
+    const h = container.clientHeight || 490;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 1.12;
     container.insertBefore(renderer.domElement, container.firstChild);
 
     const isDark = theme === 'dark';
     const scene = new THREE.Scene();
 
-    const camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 30);
-    camera.position.set(0, 0.35, 8.2);
+    // Real Studio Environment Reflections (makes aluminum/glass look genuinely physical!)
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envTarget = pmrem.fromScene(roomEnv, 0.04);
+    scene.environment = envTarget.texture;
+    roomEnv.dispose();
+    pmrem.dispose();
 
-    const ambient = new THREE.AmbientLight(0xdbeafe, isDark ? 0.8 : 1.35);
+    // Three-quarter architectural hero angle for true 3D depth & volume
+    const camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 35);
+    camera.position.set(1.65, 2.15, 7.35);
+    camera.lookAt(0, 0.05, 0);
+
+    // Three-point Studio Lighting
+    const ambient = new THREE.AmbientLight(0xe2e8f0, isDark ? 0.55 : 0.85);
     scene.add(ambient);
 
-    const key = new THREE.DirectionalLight(0xffffff, isDark ? 1.85 : 2.3);
-    key.position.set(4.5, 6, 6);
+    const key = new THREE.DirectionalLight(0xffffff, isDark ? 2.1 : 2.5);
+    key.position.set(5, 7.5, 5.5);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.camera.near = 1;
+    key.shadow.camera.far = 18;
+    key.shadow.camera.left = -4.5;
+    key.shadow.camera.right = 4.5;
+    key.shadow.camera.top = 4.5;
+    key.shadow.camera.bottom = -4.5;
+    key.shadow.bias = -0.0005;
     scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0x38bdf8, 0.9);
-    rim.position.set(-5, -2, -4);
-    scene.add(rim);
+    const fillLight = new THREE.DirectionalLight(0x7dd3fc, isDark ? 0.9 : 1.15);
+    fillLight.position.set(-5.5, 3.0, -3.5);
+    scene.add(fillLight);
 
     const rootGroup = new THREE.Group();
+    rootGroup.rotation.y = -0.22;
     scene.add(rootGroup);
 
-    const metalMat = new THREE.MeshStandardMaterial({
-      color: isDark ? '#1e293b' : '#cbd5e1',
-      metalness: 0.72,
-      roughness: 0.28,
-    });
-    const darkCoreMat = new THREE.MeshStandardMaterial({
-      color: '#0b1120',
+    // Machined PBR Materials
+    const chassisMat = new THREE.MeshStandardMaterial({
+      color: isDark ? '#273246' : '#cfd8e6',
       metalness: 0.78,
       roughness: 0.24,
+      envMapIntensity: 1.25,
     });
-    const trimMat = new THREE.MeshStandardMaterial({
-      color: '#64748b',
-      metalness: 0.85,
-      roughness: 0.2,
+    const darkTrimMat = new THREE.MeshStandardMaterial({
+      color: isDark ? '#182234' : '#475569',
+      metalness: 0.72,
+      roughness: 0.32,
+      envMapIntensity: 1.1,
     });
-    const glassMat = new THREE.MeshPhysicalMaterial({
-      color: isDark ? '#38bdf8' : '#0284c7',
+    const brushedSilverMat = new THREE.MeshStandardMaterial({
+      color: isDark ? '#94a3b8' : '#e2e8f0',
+      metalness: 0.9,
+      roughness: 0.18,
+      envMapIntensity: 1.4,
+    });
+    const glassShellMat = new THREE.MeshPhysicalMaterial({
+      color: isDark ? '#7dd3fc' : '#38bdf8',
       transparent: true,
-      opacity: 0.22,
-      roughness: 0.12,
-      metalness: 0.15,
+      opacity: 0.28,
+      roughness: 0.08,
+      metalness: 0.05,
+      transmission: 0.55,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+      ior: 1.48,
+    });
+    const ventTex = createPerforatedVentTexture();
+    const ventMat = new THREE.MeshStandardMaterial({
+      map: ventTex,
+      metalness: 0.55,
+      roughness: 0.42,
     });
 
-    // 1. Central OpsPilot Intelligent Hub (Core Node at Origin)
-    const centerHub = new THREE.Group();
-    const coreCylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.28, 8), darkCoreMat);
-    coreCylinder.rotation.x = Math.PI / 2;
-    centerHub.add(coreCylinder);
+    const shadowTex = createContactShadowTexture();
+    const addContactShadow = (parent: THREE.Object3D, yOffset: number, size: number) => {
+      const plane = new THREE.Mesh(
+        new THREE.PlaneGeometry(size, size * 0.7),
+        new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+      );
+      plane.rotation.x = -Math.PI / 2;
+      plane.position.y = yOffset;
+      parent.add(plane);
+    };
 
-    const coreRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.92, 0.035, 16, 48),
+    // Subtle Studio Reflection Base Plane
+    const stageDisk = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.75, 2.82, 0.04, 64),
       new THREE.MeshStandardMaterial({
-        color: '#38bdf8',
-        emissive: '#0284c7',
-        emissiveIntensity: 1.1,
-        metalness: 0.6,
-        roughness: 0.2,
+        color: isDark ? '#111827' : '#e8eef7',
+        metalness: 0.35,
+        roughness: 0.55,
+        transparent: true,
+        opacity: 0.35,
       })
     );
-    centerHub.add(coreRing);
+    stageDisk.position.y = -1.62;
+    stageDisk.receiveShadow = true;
+    rootGroup.add(stageDisk);
 
-    const corePlate = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.1, 0.28),
-      new THREE.MeshBasicMaterial({
-        map: createModuleLabel('OPSPILOT CORE', 'CONTROL PLANE', '#38bdf8'),
+    // -----------------------------------------------------------------------
+    // 1. CENTRAL OPSPILOT CONTROL CORE (Machined Unibody + Optical Glass Dome)
+    // -----------------------------------------------------------------------
+    const centerHub = new THREE.Group();
+    const hubBase = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.82, 0.26, 36), chassisMat);
+    hubBase.castShadow = true;
+    hubBase.receiveShadow = true;
+    centerHub.add(hubBase);
+
+    // Precision aluminum top bevel collar
+    const hubCollar = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.032, 16, 48), brushedSilverMat);
+    hubCollar.rotation.x = Math.PI / 2;
+    hubCollar.position.y = 0.13;
+    centerHub.add(hubCollar);
+
+    // Recessed cyan optical indicator ring
+    const hubLightRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.6, 0.018, 12, 48),
+      new THREE.MeshStandardMaterial({
+        color: '#0071e3',
+        emissive: '#38bdf8',
+        emissiveIntensity: 1.5,
       })
     );
-    corePlate.position.z = 0.16;
-    centerHub.add(corePlate);
+    hubLightRing.rotation.x = Math.PI / 2;
+    hubLightRing.position.y = 0.14;
+    centerHub.add(hubLightRing);
+
+    // Machined copper-gold processor core beneath transmissive sapphire dome
+    const innerCore = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32, 0.36, 0.12, 24),
+      new THREE.MeshStandardMaterial({ color: '#38bdf8', metalness: 0.85, roughness: 0.18 })
+    );
+    innerCore.position.y = 0.16;
+    centerHub.add(innerCore);
+
+    const opticalDome = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.58, 0.14, 32), glassShellMat);
+    opticalDome.position.y = 0.21;
+    centerHub.add(opticalDome);
+
+    addContactShadow(centerHub, -0.35, 1.8);
     rootGroup.add(centerHub);
 
-    // 2. Layered Floating Infrastructure Objects
+    // Helper for floating infrastructure hardware modules
     const floatNodes: Array<{
       group: THREE.Group;
       basePos: [number, number, number];
@@ -159,162 +277,258 @@ export const HeroConstellation3D: React.FC<HeroConstellation3DProps> = ({ theme 
       amp: number;
     }> = [];
 
-    // Top-Left: Metallic Rack + Linux Server Representation
+    // -----------------------------------------------------------------------
+    // 2. METALLIC LINUX SERVER RACK BLADE UNIT (Top-Left, angled in depth)
+    // -----------------------------------------------------------------------
     const linuxGroup = new THREE.Group();
-    const linuxPos: [number, number, number] = [-1.85, 1.02, -0.45];
+    const linuxPos: [number, number, number] = [-1.88, 0.92, -0.58];
     linuxGroup.position.set(...linuxPos);
-    const rackOuter = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.86, 0.62), metalMat);
-    linuxGroup.add(rackOuter);
-    [-0.22, 0, 0.22].forEach((by, idx) => {
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.14, 0.66), darkCoreMat);
+    linuxGroup.rotation.y = 0.28;
+
+    const rackFrame = new THREE.Mesh(new RoundedBoxGeometry(1.36, 0.96, 0.82, 4, 0.045), chassisMat);
+    rackFrame.castShadow = true;
+    rackFrame.receiveShadow = true;
+    linuxGroup.add(rackFrame);
+
+    // Vertical machined aluminum rack ears
+    [-0.64, 0.64].forEach((rx) => {
+      const rail = new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.94, 0.84, 2, 0.015), brushedSilverMat);
+      rail.position.x = rx;
+      linuxGroup.add(rail);
+    });
+
+    // Three detailed 2U hot-swap NVMe server chassis bays
+    [-0.27, 0, 0.27].forEach((by, idx) => {
+      const blade = new THREE.Mesh(new RoundedBoxGeometry(1.16, 0.21, 0.85, 3, 0.02), darkTrimMat);
       blade.position.y = by;
+      blade.castShadow = true;
       linuxGroup.add(blade);
-      const led = new THREE.Mesh(
-        new THREE.BoxGeometry(0.18, 0.03, 0.02),
+
+      const facePlate = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.17), ventMat);
+      facePlate.position.set(0, by, 0.43);
+      linuxGroup.add(facePlate);
+
+      const statusLed = new THREE.Mesh(
+        new RoundedBoxGeometry(0.06, 0.025, 0.02, 2, 0.005),
         new THREE.MeshBasicMaterial({ color: idx === 0 ? '#22c55e' : '#38bdf8' })
       );
-      led.position.set(-0.36, by, 0.34);
-      linuxGroup.add(led);
+      statusLed.position.set(-0.48, by, 0.435);
+      linuxGroup.add(statusLed);
     });
-    const linuxFace = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.98, 0.24),
-      new THREE.MeshBasicMaterial({ map: createModuleLabel('LINUX HOSTS', 'NODE EXPORTER', '#22c55e') })
-    );
-    linuxFace.position.set(0, 0.56, 0.1);
-    linuxGroup.add(linuxFace);
     rootGroup.add(linuxGroup);
-    floatNodes.push({ group: linuxGroup, basePos: linuxPos, phase: 0.2, amp: 0.07 });
+    floatNodes.push({ group: linuxGroup, basePos: linuxPos, phase: 0.3, amp: 0.055 });
 
-    // Bottom-Left: Proxmox Virtual Machine Modules (stacked translucent plates)
+    // -----------------------------------------------------------------------
+    // 3. PROXMOX VIRTUAL MACHINE MODULES (Front-Left stacked frosted glass & titanium)
+    // -----------------------------------------------------------------------
     const vmGroup = new THREE.Group();
-    const vmPos: [number, number, number] = [-1.7, -1.0, 0.4];
+    const vmPos: [number, number, number] = [-1.72, -0.78, 0.58];
     vmGroup.position.set(...vmPos);
-    const hostBase = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.16, 0.72), metalMat);
-    hostBase.position.y = -0.3;
-    vmGroup.add(hostBase);
-    [-0.08, 0.14, 0.36].forEach((vy, idx) => {
-      const slice = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.12, 0.56), darkCoreMat);
-      slice.position.set(0, vy, 0);
-      vmGroup.add(slice);
-      const edge = new THREE.Mesh(
-        new THREE.BoxGeometry(0.94, 0.03, 0.58),
-        new THREE.MeshBasicMaterial({ color: idx === 0 ? '#a78bfa' : '#38bdf8' })
-      );
-      edge.position.set(0, vy + 0.06, 0);
-      vmGroup.add(edge);
+    vmGroup.rotation.y = 0.25;
+
+    const hyperBase = new THREE.Mesh(new RoundedBoxGeometry(1.24, 0.18, 0.84, 4, 0.03), chassisMat);
+    hyperBase.position.y = -0.34;
+    hyperBase.castShadow = true;
+    vmGroup.add(hyperBase);
+
+    // Vertical optical backplane riser pins
+    [-0.42, 0.42].forEach((px) => {
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.72, 12), brushedSilverMat);
+      pin.position.set(px, 0.04, -0.24);
+      vmGroup.add(pin);
     });
-    const vmFace = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.0, 0.24),
-      new THREE.MeshBasicMaterial({ map: createModuleLabel('PROXMOX VE', 'GUEST VM NODES', '#a78bfa') })
-    );
-    vmFace.position.set(0, 0.62, 0.12);
-    vmGroup.add(vmFace);
+
+    // 3 Translucent + Machined VM Compute Slices
+    const vmAccents = ['#a78bfa', '#38bdf8', '#22c55e'];
+    [-0.1, 0.13, 0.36].forEach((vy, idx) => {
+      const vmSlice = new THREE.Mesh(new RoundedBoxGeometry(1.06, 0.11, 0.68, 4, 0.025), darkTrimMat);
+      vmSlice.position.y = vy;
+      vmSlice.castShadow = true;
+      vmGroup.add(vmSlice);
+
+      const vmGlassTop = new THREE.Mesh(new RoundedBoxGeometry(1.02, 0.04, 0.64, 3, 0.015), glassShellMat);
+      vmGlassTop.position.y = vy + 0.065;
+      vmGroup.add(vmGlassTop);
+
+      const accentEdge = new THREE.Mesh(
+        new RoundedBoxGeometry(0.28, 0.022, 0.02, 2, 0.005),
+        new THREE.MeshBasicMaterial({ color: vmAccents[idx] })
+      );
+      accentEdge.position.set(-0.32, vy, 0.345);
+      vmGroup.add(accentEdge);
+    });
+    addContactShadow(vmGroup, -0.58, 1.5);
     rootGroup.add(vmGroup);
-    floatNodes.push({ group: vmGroup, basePos: vmPos, phase: 1.4, amp: 0.08 });
+    floatNodes.push({ group: vmGroup, basePos: vmPos, phase: 1.5, amp: 0.06 });
 
-    // Top-Right: Docker Container Blocks
+    // -----------------------------------------------------------------------
+    // 4. DOCKER CONTAINER STACK (Top-Right open anodized aluminum cage + cubes)
+    // -----------------------------------------------------------------------
     const dockerGroup = new THREE.Group();
-    const dockerPos: [number, number, number] = [1.8, 0.98, 0.32];
+    const dockerPos: [number, number, number] = [1.85, 0.88, -0.32];
     dockerGroup.position.set(...dockerPos);
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.86, 0.58), glassMat);
-    dockerGroup.add(frame);
-    [
-      [-0.24, 0.18],
-      [0.24, 0.18],
-      [-0.24, -0.18],
-      [0.24, -0.18],
-    ].forEach(([cx, cy]) => {
-      const pod = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.28, 0.44), darkCoreMat);
-      pod.position.set(cx, cy, 0);
-      dockerGroup.add(pod);
-      const cap = new THREE.Mesh(
-        new THREE.BoxGeometry(0.39, 0.04, 0.45),
-        new THREE.MeshBasicMaterial({ color: '#60a5fa' })
-      );
-      cap.position.set(cx, cy + 0.14, 0);
-      dockerGroup.add(cap);
-    });
-    const dockerFace = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.98, 0.24),
-      new THREE.MeshBasicMaterial({ map: createModuleLabel('DOCKER PODS', 'CADVISOR STREAM', '#60a5fa') })
-    );
-    dockerFace.position.set(0, 0.6, 0.1);
-    dockerGroup.add(dockerFace);
-    rootGroup.add(dockerGroup);
-    floatNodes.push({ group: dockerGroup, basePos: dockerPos, phase: 2.3, amp: 0.07 });
+    dockerGroup.rotation.y = -0.3;
 
-    // Bottom-Right: AWS EC2 Cloud Infrastructure Representation
+    const cageBase = new THREE.Mesh(new RoundedBoxGeometry(1.18, 0.1, 0.78, 3, 0.025), brushedSilverMat);
+    cageBase.position.y = -0.44;
+    dockerGroup.add(cageBase);
+    const cageTop = new THREE.Mesh(new RoundedBoxGeometry(1.18, 0.08, 0.78, 3, 0.025), brushedSilverMat);
+    cageTop.position.y = 0.44;
+    dockerGroup.add(cageTop);
+
+    [
+      [-0.54, -0.34],
+      [0.54, -0.34],
+      [-0.54, 0.34],
+      [0.54, 0.34],
+    ].forEach(([cx, cz]) => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.88, 10), brushedSilverMat);
+      post.position.set(cx, 0, cz);
+      dockerGroup.add(post);
+    });
+
+    // 4 Machined Container Blocks
+    [
+      [-0.25, 0.19],
+      [0.25, 0.19],
+      [-0.25, -0.19],
+      [0.25, -0.19],
+    ].forEach(([bx, by]) => {
+      const pod = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.3, 0.56, 4, 0.03), chassisMat);
+      pod.position.set(bx, by, 0);
+      pod.castShadow = true;
+      dockerGroup.add(pod);
+
+      const frontGlass = new THREE.Mesh(new RoundedBoxGeometry(0.32, 0.18, 0.03, 2, 0.01), glassShellMat);
+      frontGlass.position.set(bx, by, 0.285);
+      dockerGroup.add(frontGlass);
+
+      const indicator = new THREE.Mesh(
+        new THREE.SphereGeometry(0.022, 10, 10),
+        new THREE.MeshBasicMaterial({ color: '#38bdf8' })
+      );
+      indicator.position.set(bx + 0.12, by + 0.08, 0.29);
+      dockerGroup.add(indicator);
+    });
+    rootGroup.add(dockerGroup);
+    floatNodes.push({ group: dockerGroup, basePos: dockerPos, phase: 2.2, amp: 0.05 });
+
+    // -----------------------------------------------------------------------
+    // 5. AWS CLOUD INFRASTRUCTURE NODE (Front-Right sculpted aluminum pedestal + EC2 towers)
+    // -----------------------------------------------------------------------
     const awsGroup = new THREE.Group();
-    const awsPos: [number, number, number] = [1.75, -0.96, -0.35];
+    const awsPos: [number, number, number] = [1.75, -0.76, 0.52];
     awsGroup.position.set(...awsPos);
-    const awsPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.74, 0.16, 6), metalMat);
-    awsGroup.add(awsPlate);
-    [-0.24, 0, 0.24].forEach((ax, idx) => {
-      const inst = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.36, 0.22), darkCoreMat);
-      inst.position.set(ax, 0.24, 0);
-      awsGroup.add(inst);
-      const amber = new THREE.Mesh(
-        new THREE.BoxGeometry(0.18, 0.035, 0.23),
+    awsGroup.rotation.y = -0.25;
+
+    const awsDeck = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.74, 0.14, 32), brushedSilverMat);
+    awsDeck.position.y = -0.22;
+    awsDeck.castShadow = true;
+    awsGroup.add(awsDeck);
+
+    const awsTrimRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.68, 0.015, 10, 40),
+      new THREE.MeshBasicMaterial({ color: '#f59e0b' })
+    );
+    awsTrimRing.rotation.x = Math.PI / 2;
+    awsTrimRing.position.y = -0.15;
+    awsGroup.add(awsTrimRing);
+
+    // 3 Chamfered EC2 Cloud Compute Towers
+    [-0.24, 0, 0.24].forEach((tx, idx) => {
+      const hTower = idx === 1 ? 0.52 : 0.4;
+      const tower = new THREE.Mesh(new RoundedBoxGeometry(0.18, hTower, 0.28, 3, 0.025), darkTrimMat);
+      tower.position.set(tx, -0.15 + hTower / 2, 0);
+      tower.castShadow = true;
+      awsGroup.add(tower);
+
+      const cap = new THREE.Mesh(
+        new RoundedBoxGeometry(0.16, 0.025, 0.26, 2, 0.008),
         new THREE.MeshBasicMaterial({ color: idx === 1 ? '#38bdf8' : '#f59e0b' })
       );
-      amber.position.set(ax, 0.42, 0);
-      awsGroup.add(amber);
+      cap.position.set(tx, -0.15 + hTower + 0.015, 0);
+      awsGroup.add(cap);
     });
-    const awsFace = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.98, 0.24),
-      new THREE.MeshBasicMaterial({ map: createModuleLabel('AWS EC2', 'BOTO3 REGION API', '#f59e0b') })
-    );
-    awsFace.position.set(0, -0.36, 0.22);
-    awsGroup.add(awsFace);
+    addContactShadow(awsGroup, -0.58, 1.5);
     rootGroup.add(awsGroup);
-    floatNodes.push({ group: awsGroup, basePos: awsPos, phase: 3.1, amp: 0.065 });
+    floatNodes.push({ group: awsGroup, basePos: awsPos, phase: 3.1, amp: 0.055 });
 
-    // 3. Telemetry Connection Paths & Signal Pulses converging into Core
+    // -----------------------------------------------------------------------
+    // 6. CURVED OPTICAL FIBER PATHS + SUBTLE METALLIC FERRULES & SIGNALS
+    // -----------------------------------------------------------------------
     const curves: Array<{ curve: THREE.CatmullRomCurve3; pulse: THREE.Mesh; offset: number }> = [];
-    const endpoints: Array<{ pt: [number, number, number]; color: string }> = [
-      { pt: linuxPos, color: '#22c55e' },
-      { pt: vmPos, color: '#a78bfa' },
-      { pt: dockerPos, color: '#60a5fa' },
-      { pt: awsPos, color: '#f59e0b' },
+    const routes: Array<{ pts: [number, number, number][]; color: string }> = [
+      {
+        pts: [
+          [-1.32, 0.72, -0.42],
+          [-0.75, 0.45, -0.22],
+          [-0.35, 0.14, 0.0],
+        ],
+        color: '#22c55e',
+      },
+      {
+        pts: [
+          [-1.25, -0.64, 0.42],
+          [-0.72, -0.35, 0.25],
+          [-0.36, -0.06, 0.08],
+        ],
+        color: '#a78bfa',
+      },
+      {
+        pts: [
+          [1.32, 0.72, -0.2],
+          [0.75, 0.44, -0.05],
+          [0.35, 0.12, 0.02],
+        ],
+        color: '#38bdf8',
+      },
+      {
+        pts: [
+          [1.24, -0.64, 0.36],
+          [0.72, -0.36, 0.2],
+          [0.36, -0.06, 0.06],
+        ],
+        color: '#f59e0b',
+      },
     ];
 
-    endpoints.forEach((ep, idx) => {
-      const start = new THREE.Vector3(...ep.pt);
-      const mid = new THREE.Vector3(ep.pt[0] * 0.45, ep.pt[1] * 0.55, ep.pt[2] * 0.5 + 0.35);
-      const end = new THREE.Vector3(0, 0, 0);
-      const curve = new THREE.CatmullRomCurve3([start, mid, end]);
-
-      const tube = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, 28, 0.018, 8, false),
+    routes.forEach((r, idx) => {
+      const curve = new THREE.CatmullRomCurve3(r.pts.map((p) => new THREE.Vector3(...p)));
+      const cable = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 32, 0.02, 10, false),
         new THREE.MeshStandardMaterial({
-          color: ep.color,
-          emissive: ep.color,
-          emissiveIntensity: 0.45,
-          roughness: 0.3,
+          color: r.color,
+          emissive: r.color,
+          emissiveIntensity: 0.35,
+          metalness: 0.4,
+          roughness: 0.22,
           transparent: true,
           opacity: 0.72,
         })
       );
-      rootGroup.add(tube);
+      rootGroup.add(cable);
 
       const pulse = new THREE.Mesh(
-        new THREE.SphereGeometry(0.048, 12, 12),
+        new THREE.SphereGeometry(0.044, 14, 14),
         new THREE.MeshStandardMaterial({
           color: '#ffffff',
-          emissive: ep.color,
-          emissiveIntensity: 2.0,
+          emissive: r.color,
+          emissiveIntensity: 2.2,
         })
       );
       rootGroup.add(pulse);
       curves.push({ curve, pulse, offset: idx * 0.25 });
     });
 
-    // Subtle structural ring linking outer layer in depth
-    const outerOrbit = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.008, 8, 96), trimMat);
-    outerOrbit.rotation.x = 0.22;
-    rootGroup.add(outerOrbit);
-
-    handlesRef.current = { scene, ambient, key, metalMat, glassMat };
+    handlesRef.current = {
+      ambient,
+      key,
+      fillLight,
+      chassisMat,
+      darkTrimMat,
+      brushedSilverMat,
+      glassShellMat,
+    };
 
     const ro = new ResizeObserver((entries) => {
       for (const e of entries) {
@@ -337,19 +551,19 @@ export const HeroConstellation3D: React.FC<HeroConstellation3DProps> = ({ theme 
     const animate = () => {
       const t = clock.getElapsedTime();
 
-      // Restrained parallax following pointer
-      const targetRotY = pointerRef.current.nx * 0.16 - 0.08;
-      const targetRotX = pointerRef.current.ny * 0.09 + 0.06;
-      rootGroup.rotation.y += (targetRotY - rootGroup.rotation.y) * 0.05;
-      rootGroup.rotation.x += (targetRotX - rootGroup.rotation.x) * 0.05;
+      // Subtle, restrained studio parallax from mouse cursor
+      const targetRotY = -0.22 + pointerRef.current.nx * 0.14;
+      const targetRotX = 0.04 + pointerRef.current.ny * 0.07;
+      rootGroup.rotation.y += (targetRotY - rootGroup.rotation.y) * 0.045;
+      rootGroup.rotation.x += (targetRotX - rootGroup.rotation.x) * 0.045;
 
       if (!reducedMotion) {
-        centerHub.position.y = Math.sin(t * 0.9) * 0.04;
+        centerHub.position.y = Math.sin(t * 0.85) * 0.035;
         floatNodes.forEach((n) => {
-          n.group.position.y = n.basePos[1] + Math.sin(t * 1.15 + n.phase) * n.amp;
+          n.group.position.y = n.basePos[1] + Math.sin(t * 1.05 + n.phase) * n.amp;
         });
         curves.forEach((c) => {
-          const prog = (t * 0.28 + c.offset) % 1;
+          const prog = (t * 0.26 + c.offset) % 1;
           c.curve.getPointAt(prog, vec);
           c.pulse.position.copy(vec);
         });
@@ -369,6 +583,7 @@ export const HeroConstellation3D: React.FC<HeroConstellation3DProps> = ({ theme 
     return () => {
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      envTarget.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);

@@ -3565,9 +3565,19 @@ code {
   height: 490px;
   border-radius: 24px;
   border: 1px solid var(--border-subtle);
-  background: radial-gradient(circle at 50% 50%, rgba(0, 113, 227, 0.1), transparent 70%),
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(56, 189, 248, 0.14), transparent 62%),
+    radial-gradient(ellipse at 50% 92%, rgba(15, 23, 42, 0.35), transparent 68%),
     var(--bg-elevated);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   overflow: hidden;
+}
+
+[data-theme="light"] .hero-constellation-wrap {
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, 0.95), rgba(226, 232, 240, 0.55) 72%),
+    #edf2f7;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 18px 42px rgba(15, 23, 42, 0.06);
 }
 
 .hero-constellation-fallback {
