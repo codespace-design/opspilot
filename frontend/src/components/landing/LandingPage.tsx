@@ -1,14 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   Activity,
   ArrowRight,
-  BookOpen,
-  Bot,
   Cloud,
   Cpu,
   Database,
-  ExternalLink,
   Layers,
   Menu,
   Moon,
@@ -21,9 +18,9 @@ import {
   X,
 } from 'lucide-react';
 import { User } from '../../types';
-import { HeroConstellation3D } from './HeroConstellation3D';
 import { CapabilitiesCarousel } from './CapabilitiesCarousel';
 import { IntelligenceAutomationSections } from './IntelligenceAutomationSections';
+import { runNlpQuery } from '../../utils/nlpAssistant';
 
 interface LandingPageProps {
   theme: 'dark' | 'light';
@@ -38,7 +35,7 @@ interface LandingPageProps {
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview' },
-  { id: 'workflow', label: 'Workflow' },
+  { id: 'problem', label: 'Workflow' },
   { id: 'capabilities', label: 'Capabilities' },
   { id: 'architecture', label: 'Architecture' },
   { id: 'intelligence', label: 'AI Intelligence' },
@@ -55,39 +52,6 @@ const ORBITAL_MEDALLIONS = [
   { label: 'Node Exporter', posClass: 'orb-w8', icon: ShieldCheck },
 ];
 
-const WORKFLOW_STAGES = [
-  {
-    num: '01',
-    title: 'Connect',
-    summary: 'Linux, Proxmox VMs, Docker & AWS EC2.',
-    accent: '#22c55e',
-  },
-  {
-    num: '02',
-    title: 'Observe',
-    summary: 'Prometheus, Node Exporter & cAdvisor.',
-    accent: '#38bdf8',
-  },
-  {
-    num: '03',
-    title: 'Understand',
-    summary: 'Isolation Forest, rules & AI Copilot.',
-    accent: '#a78bfa',
-  },
-  {
-    num: '04',
-    title: 'Act',
-    summary: 'Operator-approved Ansible playbooks.',
-    accent: '#f59e0b',
-  },
-  {
-    num: '05',
-    title: 'Improve',
-    summary: 'Track results, incidents & audit logs.',
-    accent: '#10b981',
-  },
-];
-
 export const LandingPage: React.FC<LandingPageProps> = ({
   theme,
   currentUser,
@@ -101,23 +65,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [activeNav, setActiveNav] = useState('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [heroAiInput, setHeroAiInput] = useState('');
+  const [footerAiInput, setFooterAiInput] = useState('');
+  const [footerAiReply, setFooterAiReply] = useState<string | null>(null);
   const [externalAiPrompt, setExternalAiPrompt] = useState<{ text: string; seq: number } | null>(
     null
   );
 
   const prefersReducedMotion = useReducedMotion();
-  const { scrollY } = useScroll();
-  const heroParallaxY = useTransform(scrollY, [0, 600], [0, prefersReducedMotion ? 0 : 20]);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => setScrolled(window.scrollY > 20);
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   useEffect(() => {
-    const sectionIds = ['overview', 'workflow', 'capabilities', 'intelligence', 'architecture'];
+    const sectionIds = ['overview', 'problem', 'intelligence', 'capabilities', 'architecture'];
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -149,9 +113,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     scrollToSection('intelligence');
   };
 
+  const handleFooterAskAi = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = footerAiInput.trim();
+    if (!q) return;
+    const res = runNlpQuery(q);
+    setFooterAiReply(res.answer);
+  };
+
   return (
     <div className="opsp-landing" data-theme={theme}>
-      {/* Floating Sticky Navigation Bar (No API Status anywhere) */}
+      {/* Sticky Clean Navbar (Exact Grafana Nav Structure, Zero API Status) */}
       <header className={`opsp-navbar ${scrolled ? 'scrolled' : ''}`}>
         <div className="opsp-container opsp-navbar-inner">
           <button
@@ -204,7 +176,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   className="apple-ghost-btn hide-sm"
                   onClick={onNavigateLogin}
                 >
-                  Sign In
+                  Sign in
                 </button>
                 <button
                   type="button"
@@ -241,7 +213,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             ))}
             {!currentUser && (
               <button type="button" className="opsp-mobile-link" onClick={onNavigateLogin}>
-                Sign In
+                Sign in
               </button>
             )}
           </div>
@@ -249,64 +221,82 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </header>
 
       <main>
-        {/* 01. Centered Grafana-Style Hero + Ask AI Bar + PBR 3D Showcase */}
-        <section id="overview" className="opsp-hero opsp-hero-atmosphere">
-          <div className="opsp-container grafana-hero-center">
+        {/* 01. Pure Grafana-Style Hero (Panoramic Pastel Wash, Bold Copy, Dual CTAs, Ask AI Bar — NO 3D Server Setup) */}
+        <section id="overview" className="gf-hero-band">
+          <div className="opsp-container gf-hero-inner">
             <motion.div
-              className="grafana-hero-copy"
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+              className="gf-hero-stack"
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
             >
-              <h1 className="opsp-hero-title">
-                Your Entire Infrastructure. <span>One Intelligent Control Plane.</span>
+              <h1 className="gf-hero-h1">
+                Your Entire Infrastructure. One Intelligent Control Plane.
               </h1>
-              <p className="opsp-hero-desc centered">
-                Unify Linux servers, Proxmox virtual machines, Docker containers, and AWS EC2 in
-                one intelligent workspace.
+              <p className="gf-hero-sub">
+                Full-stack hybrid control across Linux servers, Proxmox VMs, Docker containers,
+                and AWS EC2
               </p>
 
-              <div className="opsp-hero-actions centered">
+              <div className="gf-hero-cta-row">
                 <button
                   type="button"
-                  className="apple-pill-cta apple-pill-lg"
+                  className="gf-btn-primary"
                   onClick={() => (currentUser ? onEnterConsole() : onNavigateRegister())}
                 >
-                  {currentUser ? 'Open Control Plane' : 'Try for Free'} <ArrowRight size={15} />
+                  {currentUser ? 'Open Control Plane' : 'Try for Free'}
                 </button>
                 <button
                   type="button"
-                  className="apple-pill-secondary apple-pill-lg"
-                  onClick={() => scrollToSection('workflow')}
+                  className="gf-btn-secondary"
+                  onClick={() => scrollToSection('intelligence')}
                 >
                   Explore OpsPilot
                 </button>
               </div>
 
-              <form className="hero-ask-ai-bar centered" onSubmit={handleHeroAskAi}>
-                <Sparkles size={15} className="hero-ask-icon" />
+              <form className="gf-ask-ai-pill" onSubmit={handleHeroAskAi}>
+                <span className="gf-ask-label">
+                  <Sparkles size={14} /> Ask AI
+                </span>
                 <input
                   type="text"
                   value={heroAiInput}
                   onChange={(e) => setHeroAiInput(e.target.value)}
-                  placeholder="Ask OpsPilot AI (e.g. How are Proxmox VMs & Ansible gates connected?)"
+                  placeholder="How do I monitor Proxmox VMs, Docker, and Ansible playbooks?"
                   aria-label="Ask OpsPilot AI"
                 />
-                <button type="submit" className="hero-ask-btn">
-                  <span>Ask AI</span>
-                  <Send size={12} />
+                <button type="submit" className="gf-ask-submit" aria-label="Submit question">
+                  <ArrowRight size={14} />
                 </button>
               </form>
-            </motion.div>
 
-            <motion.div className="grafana-hero-stage" style={{ y: heroParallaxY }}>
-              <HeroConstellation3D theme={theme} />
+              <p className="gf-stack-label">Built on open infrastructure standards</p>
+              <div className="gf-stack-logos">
+                <span>Linux</span>
+                <span>Proxmox VE</span>
+                <span>Docker</span>
+                <span>AWS EC2</span>
+                <span>Prometheus</span>
+                <span>Ansible</span>
+              </div>
             </motion.div>
           </div>
         </section>
 
-        {/* 02. Full-Width Grafana Orbital Section ("Plug in, not siloed") */}
-        <section id="problem" className="opsp-section opsp-alt-surface">
+        {/* 02. Zig-Zag Tinted UI Feature Showcase + Dark Telemetry Banner + Architecture */}
+        <IntelligenceAutomationSections
+          externalPrompt={externalAiPrompt}
+          onNavigateSection={scrollToSection}
+          onOpenPlatform={() => (currentUser ? onEnterConsole() : onNavigateRegister())}
+          isAuthenticated={Boolean(currentUser)}
+        />
+
+        {/* 03. Single-Card Enlarged Capability Switcher */}
+        <CapabilitiesCarousel />
+
+        {/* 04. Full-Width Concentric Orbital Integrations & 5-Step Workflow ("Plug in, not siloed") */}
+        <section id="problem" className="opsp-section">
           <div className="opsp-container">
             <div className="wide-orbital-canvas">
               <div className="wide-orbital-ring r1" />
@@ -324,120 +314,190 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               })}
 
               <div className="wide-orbital-center-copy">
-                <span className="opsp-eyebrow">PLUG IN, NOT SILOED</span>
-                <h2>Too Many Systems. One Unified Plane.</h2>
+                <h2>Connect, don&apos;t fragment</h2>
                 <p>
-                  Stop juggling disconnected dashboards across VMs, containers, bare-metal Linux,
-                  and cloud instances. Bring everything together in OpsPilot.
+                  Connect Linux servers, Proxmox VMs, Docker containers, and AWS EC2 in one workflow:
+                  Connect → Observe → Understand → Act → Improve.
                 </p>
                 <button
                   type="button"
                   className="apple-text-link"
-                  onClick={() => scrollToSection('workflow')}
+                  onClick={() => scrollToSection('architecture')}
                 >
-                  See how it works <ArrowRight size={14} />
+                  See architecture layers <ArrowRight size={14} />
                 </button>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 03. High-Contrast Obsidian Workflow Strip ("From Infrastructure to Action") */}
-        <section id="workflow" className="opsp-section opsp-obsidian-band">
-          <div className="opsp-container">
-            <div className="opsp-section-header centered">
-              <span className="opsp-eyebrow">HOW OPSPILOT WORKS</span>
-              <h2>From Infrastructure to Intelligence to Action.</h2>
+        {/* 05. Closing Panoramic CTA + Overlapping Light UI Windows (Exact Grafana Screenshot 5) */}
+        <section id="get-started" className="gf-closing-band">
+          <div className="opsp-container gf-closing-inner">
+            <span className="gf-welcome-eyebrow">Welcome to</span>
+            <h2>Take Control of Your Infrastructure.</h2>
+            <p className="gf-closing-sub">
+              One platform. Complete visibility. Intelligent operations.
+            </p>
+
+            <div className="gf-hero-cta-row">
+              <button
+                type="button"
+                className="gf-btn-primary"
+                onClick={() => (currentUser ? onEnterConsole() : onNavigateRegister())}
+              >
+                {currentUser ? 'Open OpsPilot Console' : 'Try OpsPilot for Free'}
+              </button>
+              <button
+                type="button"
+                className="gf-btn-secondary light-card-btn"
+                onClick={() => (currentUser ? onEnterConsole() : onNavigateLogin())}
+              >
+                Explore the Platform
+              </button>
             </div>
 
-            <div className="clean-workflow-strip">
-              {WORKFLOW_STAGES.map((stage) => (
-                <div key={stage.num} className="clean-wf-card">
-                  <span className="wf-stage-num" style={{ color: stage.accent }}>
-                    {stage.num}
-                  </span>
-                  <h3>{stage.title}</h3>
-                  <p>{stage.summary}</p>
+            {/* Layered Clean White UI Windows (No Server Hardware Clutter) */}
+            <div className="gf-layered-mockups">
+              <div className="gf-side-mockup left">
+                <div className="gf-mock-head">Infrastructure</div>
+                <div className="gf-mock-line" />
+                <div className="gf-mock-line short" />
+                <div className="gf-mock-tags">
+                  <span>Linux</span>
+                  <span>Proxmox</span>
                 </div>
-              ))}
+              </div>
+
+              <div className="gf-center-mockup">
+                <div className="gf-mock-head">
+                  <span>OpsPilot Control Plane</span>
+                  <small>Unified Telemetry &amp; Incidents</small>
+                </div>
+                <div className="gf-mock-chart-row">
+                  <div className="gf-mini-chart-box" />
+                  <div className="gf-mini-chart-box" />
+                  <div className="gf-mini-chart-box" />
+                </div>
+              </div>
+
+              <div className="gf-side-mockup right">
+                <div className="gf-mock-head">Automation</div>
+                <div className="gf-mock-line" />
+                <div className="gf-mock-line short" />
+                <div className="gf-mock-tags">
+                  <span>Ansible Gate</span>
+                  <span>AuditLog</span>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* 04. Single Enlarged Card Capabilities Showcase */}
-        <CapabilitiesCarousel />
-
-        {/* 05. Ask OpsPilot AI + 06. Architecture + 07. Controlled Automation */}
-        <IntelligenceAutomationSections
-          externalPrompt={externalAiPrompt}
-          onNavigateSection={scrollToSection}
-        />
-
-        {/* 08. Final CTA — Clean Open Canvas */}
-        <section id="get-started" className="opsp-section">
-          <div className="opsp-container">
-            <div className="closing-stage-card opsp-closing-atmosphere">
-              <span className="opsp-eyebrow">GET STARTED</span>
-              <h2>Take Control of Your Infrastructure.</h2>
-              <p className="opsp-lead-muted">
-                One platform. Complete visibility. Intelligent operations.
-              </p>
-
-              <div className="closing-cta-row">
-                <button
-                  type="button"
-                  className="apple-pill-cta apple-pill-lg"
-                  onClick={() => (currentUser ? onEnterConsole() : onNavigateRegister())}
-                >
-                  {currentUser ? 'Open OpsPilot Console' : 'Try OpsPilot for Free'}{' '}
-                  <ArrowRight size={15} />
+        {/* 06. Bottom "Still have questions?" + Ask AI Input (Exact Grafana Screenshot 6 Top) */}
+        <section className="gf-questions-band">
+          <div className="opsp-container gf-questions-grid">
+            <div className="gf-questions-left">
+              <h3>Still have questions?</h3>
+              <p>Ask our NLP assistant. Core AI synthesis joins next phase.</p>
+              <form className="gf-ask-ai-pill compact" onSubmit={handleFooterAskAi}>
+                <span className="gf-ask-label">
+                  <Sparkles size={13} /> Ask AI
+                </span>
+                <input
+                  type="text"
+                  value={footerAiInput}
+                  onChange={(e) => setFooterAiInput(e.target.value)}
+                  placeholder="How do I get started with OpsPilot?"
+                  aria-label="Ask footer NLP assistant"
+                />
+                <button type="submit" className="gf-ask-submit" aria-label="Send footer question">
+                  <Send size={13} />
                 </button>
-                <button
-                  type="button"
-                  className="apple-pill-secondary apple-pill-lg"
-                  onClick={() => (currentUser ? onEnterConsole() : onNavigateLogin())}
-                >
-                  Explore the Platform
-                </button>
-              </div>
+              </form>
+              {footerAiReply && <p className="gf-footer-ai-answer">{footerAiReply}</p>}
+            </div>
+
+            <div className="gf-questions-right">
+              <h3>Ready to manage hybrid infra?</h3>
+              <p>Create an operator workspace and connect your nodes.</p>
+              <button
+                type="button"
+                className="gf-btn-primary"
+                onClick={() => (currentUser ? onEnterConsole() : onNavigateRegister())}
+              >
+                Create Free Account <ArrowRight size={14} />
+              </button>
             </div>
           </div>
         </section>
       </main>
 
-      {/* Clean Minimal Footer */}
-      <footer className="apple-footer">
-        <div className="opsp-container apple-footer-inner">
-          <div className="footer-brand-col">
-            <span className="footer-logo">
-              <Activity size={16} /> OpsPilot
-            </span>
-            <small>
-              <ShieldCheck size={13} /> © {new Date().getFullYear()} OpsPilot. Hybrid Infrastructure
-              Control Plane.
-            </small>
+      {/* Clean Multi-Column Grafana-Style Footer (Exact Grafana Screenshot 6 Bottom) */}
+      <footer className="gf-footer">
+        <div className="opsp-container">
+          <div className="gf-footer-cols">
+            <div>
+              <h4>OpsPilot</h4>
+              <button type="button" onClick={() => scrollToSection('overview')}>
+                Overview
+              </button>
+              <button type="button" onClick={() => scrollToSection('intelligence')}>
+                AI Assistant
+              </button>
+              <button type="button" onClick={() => scrollToSection('automation')}>
+                Ansible Gate
+              </button>
+            </div>
+            <div>
+              <h4>Environments</h4>
+              <button type="button" onClick={() => scrollToSection('capabilities')}>
+                Linux Servers
+              </button>
+              <button type="button" onClick={() => scrollToSection('capabilities')}>
+                Proxmox VE
+              </button>
+              <button type="button" onClick={() => scrollToSection('capabilities')}>
+                Docker &amp; AWS EC2
+              </button>
+            </div>
+            <div>
+              <h4>Architecture</h4>
+              <button type="button" onClick={() => scrollToSection('architecture')}>
+                Control Plane
+              </button>
+              <button type="button" onClick={() => scrollToSection('architecture')}>
+                Telemetry Pipeline
+              </button>
+              <button type="button" onClick={() => scrollToSection('architecture')}>
+                Intelligence Engine
+              </button>
+            </div>
+            <div>
+              <h4>Resources</h4>
+              <a
+                href="https://github.com/codespace-design/opspilot"
+                target="_blank"
+                rel="noreferrer"
+              >
+                GitHub Repository
+              </a>
+              <button type="button" onClick={onNavigateLogin}>
+                Sign in
+              </button>
+              <button type="button" onClick={() => onNavigateRegister()}>
+                Register
+              </button>
+            </div>
           </div>
 
-          <div className="footer-links-row">
-            <button type="button" onClick={() => scrollToSection('overview')}>
-              Product
-            </button>
-            <button type="button" onClick={() => scrollToSection('architecture')}>
-              <BookOpen size={13} /> Documentation
-            </button>
-            <a
-              href="https://github.com/codespace-design/opspilot"
-              target="_blank"
-              rel="noreferrer"
-            >
-              <ExternalLink size={13} /> GitHub
-            </a>
-            <button type="button" onClick={() => scrollToSection('intelligence')}>
-              <Bot size={13} /> Ask AI
-            </button>
-            <button type="button" onClick={() => scrollToSection('get-started')}>
-              <Terminal size={13} /> Contact
-            </button>
+          <div className="gf-footer-bottom">
+            <span className="footer-logo">
+              <Activity size={15} /> OpsPilot
+            </span>
+            <small>
+              © {new Date().getFullYear()} OpsPilot. Hybrid Infrastructure Control Plane.
+            </small>
           </div>
         </div>
       </footer>
