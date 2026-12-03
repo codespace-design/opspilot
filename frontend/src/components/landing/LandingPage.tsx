@@ -100,6 +100,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   const scrollToSection = (id: string) => {
     setMobileMenuOpen(false);
+    if (chatSession) {
+      setChatSession(null);
+      window.setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+      }, 60);
+      return;
+    }
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   };
@@ -124,28 +132,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     launchAiChat(q);
   };
 
-  // Dedicated Full-Viewport ChatGPT Experience when user asks a question
-  if (chatSession) {
-    return (
-      <GrotAskAiPanel
-        queryText={chatSession.text}
-        querySeq={chatSession.seq}
-        theme={theme}
-        onToggleTheme={onToggleTheme}
-        onClose={() => setChatSession(null)}
-        onAskNew={launchAiChat}
-        onNavigateSection={(secId) => {
-          setChatSession(null);
-          window.setTimeout(() => scrollToSection(secId), 60);
-        }}
-      />
-    );
-  }
-
   return (
     <div className="opsp-landing" data-theme={theme}>
-      {/* Sticky Navbar with Stacked Theme-Aware OpsPilot Logo */}
-      <header className={`opsp-navbar ${scrolled ? 'scrolled' : ''}`}>
+      {/* Sticky Navbar kept visible cleanly above both Landing & Raven AI View */}
+      <header className={`opsp-navbar ${scrolled || chatSession ? 'scrolled' : ''}`}>
         <div className="opsp-container opsp-navbar-inner">
           <button
             type="button"
@@ -242,7 +232,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </header>
 
       <main>
-        {/* 01. Grafana-Style Hero (Panoramic Pastel Wash, Brand Lockup, Dual CTAs, Ask AI) */}
+        {chatSession ? (
+          <GrotAskAiPanel
+            queryText={chatSession.text}
+            querySeq={chatSession.seq}
+            theme={theme}
+            onToggleTheme={onToggleTheme}
+            onClose={() => setChatSession(null)}
+            onAskNew={launchAiChat}
+            onNavigateSection={scrollToSection}
+          />
+        ) : (
+          <>
+        {/* 01. Grafana-Style Hero (Panoramic Pastel Wash, Dual CTAs, Ask AI) */}
         <section id="overview" className="gf-hero-band">
           <div className="opsp-container gf-hero-inner">
             <motion.div
@@ -440,19 +442,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="gf-questions-right">
               <h3>Ready to manage hybrid infra?</h3>
               <p>Create an operator workspace and connect your nodes.</p>
-              <button
-                type="button"
-                className="gf-btn-primary"
-                onClick={() => (currentUser ? onEnterConsole() : onNavigateRegister())}
-              >
+                <button type="button" className="gf-btn-primary" onClick={() => (currentUser ? onEnterConsole() : onNavigateRegister())}>
                 Create Free Account <ArrowRight size={14} />
               </button>
             </div>
           </div>
         </section>
+          </>
+        )}
       </main>
 
-      {/* Multi-Column Grafana-Style Footer with Official Stacked OpsPilot Emblem */}
+      {/* Multi-Column Grafana-Style Footer (Hidden when Raven Ask AI is open, matching Screenshot) */}
+      {!chatSession && (
       <footer className="gf-footer">
         <div className="opsp-container">
           <div className="gf-footer-cols">
@@ -518,6 +519,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </div>
       </footer>
+      )}
     </div>
   );
 };

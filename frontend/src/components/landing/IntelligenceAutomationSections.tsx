@@ -122,16 +122,21 @@ export const IntelligenceAutomationSections: React.FC<IntelligenceAutomationProp
             <div className="gf-tint-frame tint-violet">
               <div className="gf-dark-window">
                 <div className="gf-window-bar">
-                  <span className="gf-crumb">OpsPilot &gt; Assistant · NLP Engine</span>
+                  <span className="gf-crumb">OpsPilot &gt; Assistant · Raven</span>
                   <span className="nlp-phase-badge">Core AI Next Phase</span>
                 </div>
 
                 <div className="gf-assistant-showcase-body">
-                  <OpsPilotLogo size={68} showText={false} animated />
-                  <h4>Hi, I&apos;m OpsPilot Assistant</h4>
+                  <div className="raven-showcase-avatars">
+                    <div className="raven-portrait-ring pulsing">
+                      <img src="/raven-avatar.jpg" alt="Raven" className="raven-portrait-img" />
+                    </div>
+                    <OpsPilotLogo size={42} showText={false} animated />
+                  </div>
+                  <h4>Hi, I&apos;m Raven</h4>
                   <p>
-                    Ask a question below to launch the interactive reasoning &amp; token-streaming
-                    workspace.
+                    Ask a question below to launch Raven with live infrastructure reasoning and
+                    natural responses.
                   </p>
 
                   <div className="gf-prompt-chips-wrap">

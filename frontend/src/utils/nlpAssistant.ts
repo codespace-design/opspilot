@@ -451,24 +451,38 @@ function tokenize(input: string): string[] {
     .filter((w) => w.length > 1 && !STOP_WORDS.has(w));
 }
 
+const SHORT_AMBIGUOUS_PATTERNS = new Set([
+  'hi',
+  'hello',
+  'hey',
+  'how',
+  'what',
+  'why',
+  'help',
+  'info',
+  'start',
+]);
+
 export function runNlpQuery(query: string): NlpResponse {
   const raw = query.trim();
-  if (!raw) {
-    const def = INTENT_RULES[0];
+  const normalized = raw.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
+
+  if (!raw || SHORT_AMBIGUOUS_PATTERNS.has(normalized)) {
+    const clarification =
+      normalized === 'how'
+        ? "I'd be happy to explain—are you looking to see how OpsPilot monitors Linux/Docker via Prometheus, tracks Proxmox VMs and AWS EC2, or gates Ansible playbooks with operator approval?"
+        : "Hi, I'm Raven, OpsPilot's assistant. Tell me what you'd like to explore—architecture layers, Linux/Proxmox/Docker/AWS integrations, Isolation Forest anomaly detection, or approval-gated Ansible.";
+
     return {
-      intent: def.label,
+      intent: 'Clarifying Question',
       confidence: 'General',
-      entities: def.entities,
-      title: def.title,
-      intro: def.intro,
-      linkChip: def.linkChip,
-      bullets: def.bullets,
-      table: def.table,
-      closingNote: def.closingNote,
-      targetSection: def.linkChip.sectionId,
-      targetLabel: def.linkChip.label,
-      suggestedFollowups: def.followups,
-      answer: def.intro,
+      entities: ['Raven NLP'],
+      title: '',
+      intro: clarification,
+      bullets: [],
+      closingNote: '',
+      suggestedFollowups: NLP_SUGGESTED_PROMPTS.slice(0, 3),
+      answer: clarification,
     };
   }
 

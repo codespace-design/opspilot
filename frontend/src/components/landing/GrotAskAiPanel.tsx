@@ -3,54 +3,49 @@ import {
   ArrowLeft,
   ArrowUp,
   Check,
-  ChevronDown,
-  ChevronRight,
   Copy,
-  MessageSquare,
-  Moon,
-  Plus,
   RotateCcw,
-  Square,
-  Sun,
+  Sparkles,
   ThumbsDown,
   ThumbsUp,
 } from 'lucide-react';
-import { NLP_SUGGESTED_PROMPTS, NlpResponse, runNlpQuery } from '../../utils/nlpAssistant';
+import { NlpResponse, runNlpQuery } from '../../utils/nlpAssistant';
 import { OpsPilotLogo } from '../common/OpsPilotLogo';
 
-interface ChatThreadEntry {
+interface RavenTurn {
   id: number;
   question: string;
   response: NlpResponse;
-  thoughtSeconds: number;
 }
 
 interface GrotAskAiPanelProps {
   queryText: string;
   querySeq: number;
-  theme: 'dark' | 'light';
-  onToggleTheme: () => void;
+  theme?: 'dark' | 'light';
+  onToggleTheme?: () => void;
   onClose: () => void;
   onAskNew: (question: string) => void;
   onNavigateSection: (sectionId: string) => void;
 }
 
-type AgentPhase = 'thinking' | 'streaming' | 'done';
+type AgentPhase = 'thinking' | 'searching' | 'streaming' | 'done';
 
-/** Formats structured NLP output into clean Markdown-style lines for smooth token streaming */
-function buildStreamableTokens(res: NlpResponse): string[] {
-  const lines = [
-    `## ${res.title}`,
-    res.intro,
-    `### Key capabilities`,
-    ...res.bullets.map((b) => `- **${b.lead}** — ${b.text}`),
-    res.closingNote,
-  ];
+function buildTokens(res: NlpResponse): string[] {
+  const lines: string[] = [];
+  if (res.title) lines.push(`## ${res.title}`);
+  if (res.intro) lines.push(res.intro);
+  if (res.bullets.length > 0) {
+    lines.push('### Key capabilities');
+    res.bullets.forEach((b) => lines.push(`- **${b.lead}** — ${b.text}`));
+  }
+  if (res.closingNote) lines.push(res.closingNote);
+
   const tokens: string[] = [];
-  lines.forEach((line, lIdx) => {
-    const words = line.split(' ');
-    words.forEach((w) => tokens.push(w));
-    if (lIdx < lines.length - 1) tokens.push('\n');
+  lines.forEach((line, idx) => {
+    line.split(' ').forEach((w) => {
+      if (w.length > 0) tokens.push(w);
+    });
+    if (idx < lines.length - 1) tokens.push('\n');
   });
   return tokens;
 }
@@ -58,101 +53,78 @@ function buildStreamableTokens(res: NlpResponse): string[] {
 export const GrotAskAiPanel: React.FC<GrotAskAiPanelProps> = ({
   queryText,
   querySeq,
-  theme,
-  onToggleTheme,
   onClose,
   onAskNew,
   onNavigateSection,
 }) => {
-  const [entries, setEntries] = useState<ChatThreadEntry[]>([]);
+  const [turns, setTurns] = useState<RavenTurn[]>([]);
   const [phase, setPhase] = useState<AgentPhase>('thinking');
-  const [reasoningStep, setReasoningStep] = useState<number>(1);
-  const [elapsedMs, setElapsedMs] = useState<number>(0);
-  const [expandedReasoning, setExpandedReasoning] = useState<Record<number, boolean>>({});
-  const [streamedTokenCount, setStreamedTokenCount] = useState<number>(0);
-  const [totalTokens, setTotalTokens] = useState<number>(0);
+  const [tokenCount, setTokenCount] = useState<number>(0);
   const [composerInput, setComposerInput] = useState('');
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<Record<number, 'up' | 'down'>>({});
 
-  const feedEndRef = useRef<HTMLDivElement | null>(null);
-  const timersRef = useRef<number[]>([]);
-
-  const clearActiveTimers = () => {
-    timersRef.current.forEach((id) => window.clearTimeout(id));
-    timersRef.current = [];
-  };
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!queryText.trim()) return;
-    clearActiveTimers();
+    if (timerRef.current) window.clearTimeout(timerRef.current);
 
     const response = runNlpQuery(queryText);
     const id = Date.now();
-    const tokens = buildStreamableTokens(response);
+    const tokens = buildTokens(response);
 
-    setEntries((prev) => [
-      ...prev,
-      { id, question: queryText.trim(), response, thoughtSeconds: 2.2 },
-    ]);
-    setExpandedReasoning((prev) => ({ ...prev, [id]: true }));
+    setTurns((prev) => [...prev, { id, question: queryText.trim(), response }]);
     setPhase('thinking');
-    setReasoningStep(1);
-    setElapsedMs(0);
-    setStreamedTokenCount(0);
-    setTotalTokens(tokens.length);
+    setTokenCount(0);
 
-    // Live reasoning timer tick
-    const startAt = Date.now();
-    const clockInterval = window.setInterval(() => {
-      setElapsedMs(Date.now() - startAt);
-    }, 100);
-    timersRef.current.push(clockInterval);
+    // Deliberate, natural thinking pause (~2.5 seconds before streaming begins)
+    const tSearch = window.setTimeout(() => {
+      setPhase('searching');
+    }, 1250);
 
-    // Multi-stage deliberate thinking sequence (2.2s total)
-    const s2 = window.setTimeout(() => setReasoningStep(2), 550);
-    const s3 = window.setTimeout(() => setReasoningStep(3), 1150);
-    const s4 = window.setTimeout(() => setReasoningStep(4), 1750);
-    timersRef.current.push(s2, s3, s4);
-
-    // Begin ChatGPT token-by-token typing stream after reasoning completes
-    const startStream = window.setTimeout(() => {
-      window.clearInterval(clockInterval);
-      setElapsedMs(2200);
+    let stepTimeout: number | null = null;
+    const tStream = window.setTimeout(() => {
       setPhase('streaming');
-      setExpandedReasoning((prev) => ({ ...prev, [id]: false }));
+      let current = 0;
 
-      let count = 0;
-      const tokenTimer = window.setInterval(() => {
-        count += 1;
-        setStreamedTokenCount(count);
-        if (count >= tokens.length) {
-          window.clearInterval(tokenTimer);
+      const tickNextToken = () => {
+        current += 1;
+        setTokenCount(current);
+        if (current >= tokens.length) {
           setPhase('done');
+          return;
         }
-      }, 24);
-      timersRef.current.push(tokenTimer);
-    }, 2250);
-    timersRef.current.push(startStream);
+        const tok = tokens[current - 1] || '';
+        // Slight natural pause on punctuation & line breaks
+        const delay =
+          tok === '\n'
+            ? 95
+            : tok.endsWith('.') || tok.endsWith('?') || tok.endsWith(':')
+            ? 72
+            : 30;
+        stepTimeout = window.setTimeout(tickNextToken, delay);
+        timerRef.current = stepTimeout;
+      };
+
+      stepTimeout = window.setTimeout(tickNextToken, 40);
+      timerRef.current = stepTimeout;
+    }, 2500);
 
     return () => {
-      window.clearInterval(clockInterval);
-      clearActiveTimers();
+      window.clearTimeout(tSearch);
+      window.clearTimeout(tStream);
+      if (stepTimeout) window.clearTimeout(stepTimeout);
+      if (timerRef.current) window.clearTimeout(timerRef.current);
     };
   }, [queryText, querySeq]);
 
-  // Smooth auto-scroll during thinking & streaming
   useEffect(() => {
-    feedEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [entries.length, phase, reasoningStep, streamedTokenCount]);
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [turns.length, phase, tokenCount]);
 
-  const handleStopGenerating = () => {
-    clearActiveTimers();
-    setStreamedTokenCount(totalTokens);
-    setPhase('done');
-  };
-
-  const handleComposerSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = composerInput.trim();
     if (!clean) return;
@@ -160,60 +132,53 @@ export const GrotAskAiPanel: React.FC<GrotAskAiPanelProps> = ({
     onAskNew(clean);
   };
 
-  const handleNewChat = () => {
-    clearActiveTimers();
-    setEntries([]);
-    onAskNew('What is OpsPilot?');
-  };
-
-  const handleCopy = (entry: ChatThreadEntry) => {
+  const handleCopy = (turn: RavenTurn) => {
     const text = [
-      entry.response.title,
-      entry.response.intro,
-      ...entry.response.bullets.map((b) => `- ${b.lead}: ${b.text}`),
-      entry.response.closingNote,
-    ].join('\n');
+      turn.response.title,
+      turn.response.intro,
+      ...turn.response.bullets.map((b) => `- ${b.lead}: ${b.text}`),
+      turn.response.closingNote,
+    ]
+      .filter(Boolean)
+      .join('\n');
     navigator.clipboard?.writeText(text).catch(() => {});
-    setCopiedId(entry.id);
+    setCopiedId(turn.id);
     window.setTimeout(() => setCopiedId(null), 1500);
   };
 
-  const renderStreamedLines = (entry: ChatThreadEntry, isLatest: boolean) => {
-    const allTokens = buildStreamableTokens(entry.response);
-    const activeTokens = isLatest ? allTokens.slice(0, streamedTokenCount) : allTokens;
-    const isActivelyTyping = isLatest && phase === 'streaming';
-
-    const joined = activeTokens.join(' ').replace(/ \n /g, '\n').replace(/ \n/g, '\n');
-    const lines = joined.split('\n').filter((l) => l.length > 0);
+  const renderBody = (turn: RavenTurn, isLatest: boolean) => {
+    const allTokens = buildTokens(turn.response);
+    const activeTokens = isLatest ? allTokens.slice(0, tokenCount) : allTokens;
+    const isTyping = isLatest && phase === 'streaming';
+    const text = activeTokens.join(' ').replace(/ \n /g, '\n').replace(/ \n/g, '\n');
+    const lines = text.split('\n').filter((l) => l.length > 0);
 
     return (
-      <div className="cgpt-markdown">
-        {lines.map((line, idx) => {
-          const isLastLine = idx === lines.length - 1;
-          const caret = isLastLine && isActivelyTyping ? <span className="cgpt-caret" /> : null;
-
+      <div className="raven-stream-body">
+        {lines.map((line, i) => {
+          const caret = i === lines.length - 1 && isTyping ? <span className="cgpt-caret" /> : null;
           if (line.startsWith('## ')) {
             return (
-              <h3 key={idx}>
+              <h4 key={i}>
                 {line.slice(3)}
                 {caret}
-              </h3>
+              </h4>
             );
           }
           if (line.startsWith('### ')) {
             return (
-              <h4 key={idx}>
+              <h5 key={i}>
                 {line.slice(4)}
                 {caret}
-              </h4>
+              </h5>
             );
           }
           if (line.startsWith('- ')) {
             const content = line.slice(2);
             const match = content.match(/^\*\*(.+?)\*\*\s*(.*)$/);
             return (
-              <div key={idx} className="cgpt-bullet-line">
-                <span className="cgpt-bullet-dot" />
+              <div key={i} className="raven-bullet-row">
+                <span className="raven-bullet-dot" />
                 <span>
                   {match ? (
                     <>
@@ -228,268 +193,185 @@ export const GrotAskAiPanel: React.FC<GrotAskAiPanelProps> = ({
             );
           }
           return (
-            <p key={idx}>
+            <p key={i}>
               {line}
               {caret}
             </p>
           );
         })}
 
-        {/* Structured Reference Table + Deep-Link after text stream completes */}
-        {(!isLatest || phase === 'done') && (
-          <>
-            {entry.response.table && (
-              <div className="grot-table-wrap">
-                <table className="grot-table">
-                  <thead>
-                    <tr>
-                      <th>{entry.response.table.headers[0]}</th>
-                      <th>{entry.response.table.headers[1]}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {entry.response.table.rows.map(([c1, c2]) => (
-                      <tr key={c1}>
-                        <td>{c1}</td>
-                        <td>{c2}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+        {(!isLatest || phase === 'done') && turn.response.table && (
+          <div className="grot-table-wrap">
+            <table className="grot-table">
+              <thead>
+                <tr>
+                  <th>{turn.response.table.headers[0]}</th>
+                  <th>{turn.response.table.headers[1]}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {turn.response.table.rows.map(([c1, c2]) => (
+                  <tr key={c1}>
+                    <td>{c1}</td>
+                    <td>{c2}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-            {entry.response.linkChip && (
-              <div className="cgpt-source-row">
-                <button
-                  type="button"
-                  className="grot-inline-link"
-                  onClick={() => onNavigateSection(entry.response.linkChip!.sectionId)}
-                >
-                  Open {entry.response.linkChip.label} &rarr;
-                </button>
-              </div>
-            )}
-          </>
+        {(!isLatest || phase === 'done') && turn.response.linkChip && (
+          <div className="raven-link-row">
+            <button
+              type="button"
+              className="grot-inline-link"
+              onClick={() => onNavigateSection(turn.response.linkChip!.sectionId)}
+            >
+              {turn.response.linkChip.label} &rarr;
+            </button>
+          </div>
         )}
       </div>
     );
   };
 
   return (
-    <div className="cgpt-workspace" data-theme={theme}>
-      {/* Left History & Suggested Prompts Sidebar (Desktop ChatGPT Layout) */}
-      <aside className="cgpt-sidebar">
-        <div className="cgpt-sidebar-brand">
-          <OpsPilotLogo size={42} showText animated={phase !== 'done'} />
-        </div>
+    <section className="raven-stage">
+      {/* Subtle Top Atmospheric Gradient Strip matching Grafana Ask AI Screen */}
+      <div className="raven-top-wash" aria-hidden="true" />
 
-        <button type="button" className="cgpt-new-chat-btn" onClick={handleNewChat}>
-          <Plus size={14} /> New conversation
-        </button>
-
-        <div className="cgpt-sidebar-section">
-          <small>CONVERSATION</small>
-          {entries.map((ent) => (
-            <div key={ent.id} className="cgpt-history-item">
-              <MessageSquare size={13} />
-              <span>{ent.question}</span>
-            </div>
-          ))}
-        </div>
-
-        <div className="cgpt-sidebar-section">
-          <small>SUGGESTED PROMPTS</small>
-          {NLP_SUGGESTED_PROMPTS.map((q) => (
-            <button
-              key={q}
-              type="button"
-              className="cgpt-sidebar-prompt"
-              onClick={() => onAskNew(q)}
-            >
-              {q}
-            </button>
-          ))}
-        </div>
-
-        <div className="cgpt-sidebar-foot">
+      <div className="raven-center-col">
+        <div className="raven-top-actions">
           <button type="button" className="grot-back-btn" onClick={onClose}>
-            <ArrowLeft size={13} /> Return to Landing
+            <ArrowLeft size={13} /> Back to Overview
           </button>
         </div>
-      </aside>
 
-      {/* Main ChatGPT Conversation Column */}
-      <div className="cgpt-main">
-        <header className="cgpt-topbar">
-          <div className="cgpt-topbar-left">
-            <button type="button" className="grot-back-btn show-mobile-inline" onClick={onClose}>
-              <ArrowLeft size={13} /> Back
-            </button>
-            <div className="cgpt-model-label">
-              <strong>OpsPilot AI</strong>
-              <span>NLP Preview · Core AI Next Phase</span>
-            </div>
-          </div>
+        <div className="raven-thread">
+          {turns.map((turn, idx) => {
+            const isLatest = idx === turns.length - 1;
+            const activePhase: AgentPhase = isLatest ? phase : 'done';
+            const isBusy = activePhase !== 'done';
 
-          <button
-            type="button"
-            className="apple-ghost-btn"
-            onClick={onToggleTheme}
-            title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
-          >
-            {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
-            <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
-          </button>
-        </header>
+            return (
+              <div key={turn.id} className="raven-turn">
+                {/* Right-Aligned Dark Question Bubble */}
+                <div className="raven-user-row">
+                  <div className="raven-user-pill">{turn.question}</div>
+                </div>
 
-        <div className="cgpt-feed">
-          <div className="cgpt-feed-inner">
-            {entries.map((entry, idx) => {
-              const isLatest = idx === entries.length - 1;
-              const isThinking = isLatest && phase === 'thinking';
-              const isStreaming = isLatest && phase === 'streaming';
-              const isBusy = isThinking || isStreaming;
-              const isExpanded = Boolean(expandedReasoning[entry.id]);
-
-              const reasoningSteps = [
-                'Tokenizing query & removing natural-language stop words',
-                `Expanding technical synonyms across hybrid compute taxonomy`,
-                `Matched intent: ${entry.response.intent} (${entry.response.confidence})`,
-                `Extracted entities: ${entry.response.entities.join(', ')}`,
-              ];
-
-              return (
-                <div key={entry.id} className="cgpt-turn-pair">
-                  {/* Right-Aligned User Message */}
-                  <div className="cgpt-user-row">
-                    <div className="cgpt-user-bubble">{entry.question}</div>
+                {/* Single Clean Centered Card matching Grafana Grot Screenshot */}
+                <div className={`raven-card ${isBusy ? 'is-active' : ''}`}>
+                  <div className="raven-card-header">
+                    <div className={`raven-portrait-ring ${isBusy ? 'pulsing' : ''}`}>
+                      <img src="/raven-avatar.jpg" alt="Raven" className="raven-portrait-img" />
+                    </div>
+                    <strong>Raven</strong>
+                    <div className="raven-header-right">
+                      <OpsPilotLogo size={22} showText={false} animated={isBusy} />
+                    </div>
                   </div>
 
-                  {/* Left-Aligned Assistant Response with Animated OpsPilot Logo */}
-                  <div className="cgpt-assistant-row">
-                    <div className="cgpt-avatar-col">
-                      <OpsPilotLogo size={42} showText={false} animated={isBusy} />
+                  {(activePhase === 'thinking' || activePhase === 'searching') && (
+                    <div className="raven-thinking-row">
+                      <span className="grot-dots" aria-hidden="true">
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                      <span className="raven-thinking-text">
+                        {activePhase === 'thinking'
+                          ? 'Raven is thinking...'
+                          : 'Raven is analyzing OpsPilot architecture...'}
+                      </span>
                     </div>
+                  )}
 
-                    <div className="cgpt-assistant-content">
-                      {/* ChatGPT-Style Expandable "Thinking..." / "Thought for 2s" Accordion */}
-                      <div className="cgpt-reasoning-block">
-                        <button
-                          type="button"
-                          className={`cgpt-reasoning-toggle ${isThinking ? 'is-active' : ''}`}
-                          onClick={() =>
-                            setExpandedReasoning((p) => ({ ...p, [entry.id]: !p[entry.id] }))
-                          }
-                        >
-                          <span>
-                            {isThinking
-                              ? `Thinking (${(elapsedMs / 1000).toFixed(1)}s)...`
-                              : `Thought for ${entry.thoughtSeconds.toFixed(1)}s · ${entry.response.intent}`}
-                          </span>
-                          {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                        </button>
+                  {(activePhase === 'streaming' || activePhase === 'done') && renderBody(turn, isLatest)}
 
-                        {isExpanded && (
-                          <div className="cgpt-reasoning-steps">
-                            {reasoningSteps.map((stepText, sIdx) => {
-                              const visible = !isThinking || reasoningStep > sIdx;
-                              return visible ? (
-                                <div key={stepText} className="cgpt-reason-step">
-                                  <span className="cgpt-reason-dot" />
-                                  <span>{stepText}</span>
-                                </div>
-                              ) : null;
-                            })}
-                          </div>
-                        )}
-                      </div>
+                  {activePhase === 'done' && (
+                    <div className="raven-card-actions">
+                      <button
+                        type="button"
+                        className="grot-icon-act"
+                        onClick={() => handleCopy(turn)}
+                        title="Copy"
+                      >
+                        {copiedId === turn.id ? <Check size={13} /> : <Copy size={13} />}
+                      </button>
+                      <button
+                        type="button"
+                        className={`grot-icon-act ${feedback[turn.id] === 'up' ? 'active' : ''}`}
+                        onClick={() => setFeedback((f) => ({ ...f, [turn.id]: 'up' }))}
+                        title="Helpful"
+                      >
+                        <ThumbsUp size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className={`grot-icon-act ${feedback[turn.id] === 'down' ? 'active' : ''}`}
+                        onClick={() => setFeedback((f) => ({ ...f, [turn.id]: 'down' }))}
+                        title="Not helpful"
+                      >
+                        <ThumbsDown size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className="grot-icon-act"
+                        onClick={() => onAskNew(turn.question)}
+                        title="Ask again"
+                      >
+                        <RotateCcw size={13} />
+                      </button>
 
-                      {/* Word-by-Word Streamed Response */}
-                      {(!isThinking) && renderStreamedLines(entry, isLatest)}
-
-                      {/* ChatGPT Bottom Toolbar once complete */}
-                      {(!isLatest || phase === 'done') && (
-                        <div className="cgpt-msg-actions">
-                          <button
-                            type="button"
-                            className="grot-icon-act"
-                            onClick={() => handleCopy(entry)}
-                            title="Copy response"
-                          >
-                            {copiedId === entry.id ? <Check size={13} /> : <Copy size={13} />}
-                          </button>
-                          <button
-                            type="button"
-                            className="grot-icon-act"
-                            onClick={() => onAskNew(entry.question)}
-                            title="Regenerate response"
-                          >
-                            <RotateCcw size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            className={`grot-icon-act ${feedback[entry.id] === 'up' ? 'active' : ''}`}
-                            onClick={() => setFeedback((f) => ({ ...f, [entry.id]: 'up' }))}
-                            title="Helpful"
-                          >
-                            <ThumbsUp size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            className={`grot-icon-act ${feedback[entry.id] === 'down' ? 'active' : ''}`}
-                            onClick={() => setFeedback((f) => ({ ...f, [entry.id]: 'down' }))}
-                            title="Not helpful"
-                          >
-                            <ThumbsDown size={13} />
-                          </button>
+                      {turn.response.suggestedFollowups.length > 0 && (
+                        <div className="raven-followups">
+                          {turn.response.suggestedFollowups.slice(0, 2).map((q) => (
+                            <button
+                              key={q}
+                              type="button"
+                              className="grot-chip-btn"
+                              onClick={() => onAskNew(q)}
+                            >
+                              {q}
+                            </button>
+                          ))}
                         </div>
                       )}
                     </div>
-                  </div>
+                  )}
                 </div>
-              );
-            })}
-            <div ref={feedEndRef} />
-          </div>
-        </div>
-
-        {/* Sticky ChatGPT-Style Composer Bar */}
-        <div className="cgpt-composer-wrap">
-          <form className="cgpt-composer" onSubmit={handleComposerSubmit}>
-            <input
-              type="text"
-              value={composerInput}
-              onChange={(e) => setComposerInput(e.target.value)}
-              placeholder="Message OpsPilot AI (Proxmox VMs, Docker, Isolation Forest, Ansible)..."
-              aria-label="Message OpsPilot AI"
-            />
-            {phase !== 'done' ? (
-              <button
-                type="button"
-                className="cgpt-send-btn stop"
-                onClick={handleStopGenerating}
-                title="Stop generating"
-              >
-                <Square size={12} fill="currentColor" />
-              </button>
-            ) : (
-              <button
-                type="submit"
-                className="cgpt-send-btn"
-                disabled={!composerInput.trim()}
-                title="Send message"
-              >
-                <ArrowUp size={15} />
-              </button>
-            )}
-          </form>
-          <small className="cgpt-disclaimer">
-            Client-side NLP intent &amp; documentation assistant · Core AI telemetry engine joins
-            next phase.
-          </small>
+              </div>
+            );
+          })}
+          <div ref={bottomRef} />
         </div>
       </div>
-    </div>
+
+      {/* Pinned Clean Bottom Input Bar matching Image 1 ("What do you want to know?") */}
+      <div className="raven-bottom-bar-wrap">
+        <form className="raven-bottom-pill" onSubmit={handleSubmit}>
+          <span className="gf-ask-label">
+            <Sparkles size={14} />
+          </span>
+          <input
+            type="text"
+            value={composerInput}
+            onChange={(e) => setComposerInput(e.target.value)}
+            placeholder="What do you want to know?"
+            aria-label="Ask Raven"
+          />
+          <button
+            type="submit"
+            className="raven-send-circle"
+            disabled={!composerInput.trim()}
+            aria-label="Send to Raven"
+          >
+            <ArrowUp size={15} />
+          </button>
+        </form>
+      </div>
+    </section>
   );
 };
