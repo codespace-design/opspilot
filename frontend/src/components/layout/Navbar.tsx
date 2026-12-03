@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Activity,
   PanelRight,
   Sun,
   Moon,
@@ -11,6 +10,7 @@ import {
   Home,
 } from 'lucide-react';
 import { User } from '../../types';
+import { OpsPilotLogo } from '../common/OpsPilotLogo';
 
 interface NavbarProps {
   activeTab: string;
@@ -39,8 +39,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header className="ide-titlebar">
       <div className="ide-titlebar-left">
         <button className="ide-logo ide-logo-btn" onClick={onGoHome} title="Go to Landing Page">
-          <Activity size={16} />
-          <span>OpsPilot</span>
+          <OpsPilotLogo size={26} showText className="ide-stacked-brand" />
         </button>
         <div className="ide-menubar">
           <button className="ide-menu-btn" onClick={onGoHome} title="Back to Landing Page">

@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Activity,
   ArrowLeft,
   LogIn,
-  ShieldCheck,
   Sun,
   Moon,
   UserPlus,
@@ -11,6 +9,7 @@ import {
 } from 'lucide-react';
 import { api, AuthResponse } from '../../services/api';
 import { User, UserRole } from '../../types';
+import { OpsPilotLogo } from '../common/OpsPilotLogo';
 
 interface AuthPageProps {
   mode: 'login' | 'register';
@@ -91,9 +90,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       <header className="apple-subnav">
         <div className="apple-subnav-inner">
           <button className="apple-brand" onClick={onBackHome}>
-            <Activity size={18} />
-            <span>OpsPilot</span>
-            <span className="apple-pro-pill">PRO</span>
+            <OpsPilotLogo size={34} showText />
           </button>
 
           <div className="apple-nav-actions">
@@ -112,7 +109,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         <div className="auth-card">
           <div className="auth-card-head">
             <div className="auth-logo-mark">
-              <ShieldCheck size={20} />
+              <OpsPilotLogo size={42} showText={false} />
             </div>
             <div>
               <h1>{mode === 'register' ? 'Create OpsPilot Account' : 'Sign In to OpsPilot'}</h1>

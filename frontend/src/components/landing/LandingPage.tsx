@@ -21,6 +21,7 @@ import { User } from '../../types';
 import { CapabilitiesCarousel } from './CapabilitiesCarousel';
 import { IntelligenceAutomationSections } from './IntelligenceAutomationSections';
 import { GrotAskAiPanel } from './GrotAskAiPanel';
+import { OpsPilotLogo } from '../common/OpsPilotLogo';
 
 interface LandingPageProps {
   theme: 'dark' | 'light';
@@ -66,10 +67,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [heroAiInput, setHeroAiInput] = useState('');
   const [footerAiInput, setFooterAiInput] = useState('');
-  const [grotSession, setGrotSession] = useState<{ text: string; seq: number } | null>(null);
-  const [externalAiPrompt, setExternalAiPrompt] = useState<{ text: string; seq: number } | null>(
-    null
-  );
+  const [chatSession, setChatSession] = useState<{ text: string; seq: number } | null>(null);
 
   const prefersReducedMotion = useReducedMotion();
 
@@ -81,6 +79,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   }, []);
 
   useEffect(() => {
+    if (chatSession) return;
     const sectionIds = ['overview', 'problem', 'intelligence', 'capabilities', 'architecture'];
     const observer = new IntersectionObserver(
       (entries) => {
@@ -97,7 +96,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     });
 
     return () => observer.disconnect();
-  }, []);
+  }, [chatSession]);
 
   const scrollToSection = (id: string) => {
     setMobileMenuOpen(false);
@@ -105,40 +104,56 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     if (el) el.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   };
 
-  const launchGrotAi = (question: string) => {
+  const launchAiChat = (question: string) => {
     const clean = question.trim() || 'What is OpsPilot?';
-    const next = { text: clean, seq: Date.now() };
-    setGrotSession(next);
-    setExternalAiPrompt(next);
-    scrollToSection('overview');
+    setChatSession({ text: clean, seq: Date.now() });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleHeroAskAi = (e: React.FormEvent) => {
     e.preventDefault();
     const q = heroAiInput.trim() || 'What is OpsPilot?';
     setHeroAiInput('');
-    launchGrotAi(q);
+    launchAiChat(q);
   };
 
   const handleFooterAskAi = (e: React.FormEvent) => {
     e.preventDefault();
     const q = footerAiInput.trim() || 'What is OpsPilot?';
     setFooterAiInput('');
-    launchGrotAi(q);
+    launchAiChat(q);
   };
+
+  // Dedicated Full-Viewport ChatGPT Experience when user asks a question
+  if (chatSession) {
+    return (
+      <GrotAskAiPanel
+        queryText={chatSession.text}
+        querySeq={chatSession.seq}
+        theme={theme}
+        onToggleTheme={onToggleTheme}
+        onClose={() => setChatSession(null)}
+        onAskNew={launchAiChat}
+        onNavigateSection={(secId) => {
+          setChatSession(null);
+          window.setTimeout(() => scrollToSection(secId), 60);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="opsp-landing" data-theme={theme}>
-      {/* Sticky Clean Navbar (Exact Grafana Nav Structure, Zero API Status) */}
+      {/* Sticky Navbar with Stacked Theme-Aware OpsPilot Logo */}
       <header className={`opsp-navbar ${scrolled ? 'scrolled' : ''}`}>
         <div className="opsp-container opsp-navbar-inner">
           <button
             type="button"
             className="apple-brand-lockup"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            aria-label="OpsPilot Home"
           >
-            <Activity size={19} />
-            <span>OpsPilot</span>
+            <OpsPilotLogo size={36} showText />
           </button>
 
           <nav className="opsp-nav-center" aria-label="Primary navigation">
@@ -227,86 +242,77 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </header>
 
       <main>
-        {/* 01. Pure Grafana-Style Hero OR Active Grot Ask-AI Conversation */}
+        {/* 01. Grafana-Style Hero (Panoramic Pastel Wash, Brand Lockup, Dual CTAs, Ask AI) */}
         <section id="overview" className="gf-hero-band">
           <div className="opsp-container gf-hero-inner">
-            {grotSession ? (
-              <GrotAskAiPanel
-                queryText={grotSession.text}
-                querySeq={grotSession.seq}
-                onClose={() => setGrotSession(null)}
-                onAskNew={launchGrotAi}
-                onNavigateSection={(secId) => {
-                  setGrotSession(null);
-                  window.setTimeout(() => scrollToSection(secId), 60);
-                }}
-              />
-            ) : (
-              <motion.div
-                className="gf-hero-stack"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <h1 className="gf-hero-h1">
-                  Your Entire Infrastructure. One Intelligent Control Plane.
-                </h1>
-                <p className="gf-hero-sub">
-                  Full-stack hybrid control across Linux servers, Proxmox VMs, Docker containers,
-                  and AWS EC2
-                </p>
+            <motion.div
+              className="gf-hero-stack"
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="gf-hero-brand-emblem">
+                <OpsPilotLogo size={64} showText />
+              </div>
 
-                <div className="gf-hero-cta-row">
-                  <button
-                    type="button"
-                    className="gf-btn-primary"
-                    onClick={() => (currentUser ? onEnterConsole() : onNavigateRegister())}
-                  >
-                    {currentUser ? 'Open Control Plane' : 'Try for Free'}
-                  </button>
-                  <button
-                    type="button"
-                    className="gf-btn-secondary"
-                    onClick={() => scrollToSection('intelligence')}
-                  >
-                    Explore OpsPilot
-                  </button>
-                </div>
+              <h1 className="gf-hero-h1">
+                Your Entire Infrastructure. One Intelligent Control Plane.
+              </h1>
+              <p className="gf-hero-sub">
+                Full-stack hybrid control across Linux servers, Proxmox VMs, Docker containers,
+                and AWS EC2
+              </p>
 
-                <form className="gf-ask-ai-pill" onSubmit={handleHeroAskAi}>
-                  <span className="gf-ask-label">
-                    <Sparkles size={14} /> Ask AI
-                  </span>
-                  <input
-                    type="text"
-                    value={heroAiInput}
-                    onChange={(e) => setHeroAiInput(e.target.value)}
-                    placeholder="what is opspilot (or ask about Proxmox, Isolation Forest, Ansible)..."
-                    aria-label="Ask OpsPilot AI"
-                  />
-                  <button type="submit" className="gf-ask-submit" aria-label="Submit question">
-                    <ArrowRight size={14} />
-                  </button>
-                </form>
+              <div className="gf-hero-cta-row">
+                <button
+                  type="button"
+                  className="gf-btn-primary"
+                  onClick={() => (currentUser ? onEnterConsole() : onNavigateRegister())}
+                >
+                  {currentUser ? 'Open Control Plane' : 'Try for Free'}
+                </button>
+                <button
+                  type="button"
+                  className="gf-btn-secondary"
+                  onClick={() => scrollToSection('intelligence')}
+                >
+                  Explore OpsPilot
+                </button>
+              </div>
 
-                <p className="gf-stack-label">Built on open infrastructure standards</p>
-                <div className="gf-stack-logos">
-                  <span>Linux</span>
-                  <span>Proxmox VE</span>
-                  <span>Docker</span>
-                  <span>AWS EC2</span>
-                  <span>Prometheus</span>
-                  <span>Ansible</span>
-                </div>
-              </motion.div>
-            )}
+              <form className="gf-ask-ai-pill" onSubmit={handleHeroAskAi}>
+                <span className="gf-ask-label">
+                  <Sparkles size={14} /> Ask AI
+                </span>
+                <input
+                  type="text"
+                  value={heroAiInput}
+                  onChange={(e) => setHeroAiInput(e.target.value)}
+                  placeholder="Ask OpsPilot AI (what is opspilot, proxmox vms, ansible approval)..."
+                  aria-label="Ask OpsPilot AI"
+                />
+                <button type="submit" className="gf-ask-submit" aria-label="Submit question">
+                  <ArrowRight size={14} />
+                </button>
+              </form>
+
+              <p className="gf-stack-label">Built on open infrastructure standards</p>
+              <div className="gf-stack-logos">
+                <span>Linux</span>
+                <span>Proxmox VE</span>
+                <span>Docker</span>
+                <span>AWS EC2</span>
+                <span>Prometheus</span>
+                <span>Ansible</span>
+              </div>
+            </motion.div>
           </div>
         </section>
 
-        {/* 02. Zig-Zag Tinted UI Feature Showcase + Dark Telemetry Banner + Architecture */}
+        {/* 02. Zig-Zag Feature Showcase + Dark Telemetry Banner + Architecture */}
         <IntelligenceAutomationSections
-          externalPrompt={externalAiPrompt}
           onNavigateSection={scrollToSection}
+          onOpenAiChat={launchAiChat}
           onOpenPlatform={() => (currentUser ? onEnterConsole() : onNavigateRegister())}
           isAuthenticated={Boolean(currentUser)}
         />
@@ -314,7 +320,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {/* 03. Single-Card Enlarged Capability Switcher */}
         <CapabilitiesCarousel />
 
-        {/* 04. Full-Width Concentric Orbital Integrations & 5-Step Workflow ("Plug in, not siloed") */}
+        {/* 04. Concentric Orbital Integrations & Workflow ("Connect, don't fragment") */}
         <section id="problem" className="opsp-section">
           <div className="opsp-container">
             <div className="wide-orbital-canvas">
@@ -350,7 +356,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </section>
 
-        {/* 05. Closing Panoramic CTA + Overlapping Light UI Windows (Exact Grafana Screenshot 5) */}
+        {/* 05. Closing Panoramic CTA + Overlapping Light UI Cards */}
         <section id="get-started" className="gf-closing-band">
           <div className="opsp-container gf-closing-inner">
             <span className="gf-welcome-eyebrow">Welcome to</span>
@@ -376,7 +382,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </button>
             </div>
 
-            {/* Layered Clean White UI Windows (No Server Hardware Clutter) */}
             <div className="gf-layered-mockups">
               <div className="gf-side-mockup left">
                 <div className="gf-mock-head">Infrastructure</div>
@@ -413,12 +418,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </section>
 
-        {/* 06. Bottom "Still have questions?" + Ask AI Input (Exact Grafana Screenshot 6 Top) */}
+        {/* 06. Bottom "Still have questions?" + Ask AI Launch */}
         <section className="gf-questions-band">
           <div className="opsp-container gf-questions-grid">
             <div className="gf-questions-left">
               <h3>Still have questions?</h3>
-              <p>Ask our NLP assistant. Core AI synthesis joins next phase.</p>
+              <p>Open our interactive OpsPilot AI chat. Core AI engine joins next phase.</p>
               <form className="gf-ask-ai-pill compact" onSubmit={handleFooterAskAi}>
                 <span className="gf-ask-label">
                   <Sparkles size={13} /> Ask AI
@@ -451,7 +456,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </section>
       </main>
 
-      {/* Clean Multi-Column Grafana-Style Footer (Exact Grafana Screenshot 6 Bottom) */}
+      {/* Multi-Column Grafana-Style Footer with Official Stacked OpsPilot Emblem */}
       <footer className="gf-footer">
         <div className="opsp-container">
           <div className="gf-footer-cols">
@@ -460,7 +465,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button type="button" onClick={() => scrollToSection('overview')}>
                 Overview
               </button>
-              <button type="button" onClick={() => scrollToSection('intelligence')}>
+              <button type="button" onClick={() => launchAiChat('What is OpsPilot?')}>
                 AI Assistant
               </button>
               <button type="button" onClick={() => scrollToSection('automation')}>
@@ -510,9 +515,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           <div className="gf-footer-bottom">
-            <span className="footer-logo">
-              <Activity size={15} /> OpsPilot
-            </span>
+            <OpsPilotLogo size={40} showText />
             <small>
               © {new Date().getFullYear()} OpsPilot. Hybrid Infrastructure Control Plane.
             </small>

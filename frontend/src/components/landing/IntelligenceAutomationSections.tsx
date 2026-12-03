@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   Activity,
@@ -13,9 +13,9 @@ import {
   Server,
   ShieldCheck,
   Sparkles,
-  Terminal,
 } from 'lucide-react';
-import { NLP_SUGGESTED_PROMPTS, NlpResponse, runNlpQuery } from '../../utils/nlpAssistant';
+import { NLP_SUGGESTED_PROMPTS } from '../../utils/nlpAssistant';
+import { OpsPilotLogo } from '../common/OpsPilotLogo';
 
 const ARCH_LAYERS = [
   {
@@ -48,63 +48,24 @@ const ARCH_LAYERS = [
   },
 ];
 
-const AUTOMATION_STEPS = [
-  'Issue',
-  'AI Brief',
-  'Review',
-  'Approve',
-  'Ansible',
-  'Audit',
-];
-
-interface ChatMessage {
-  role: 'user' | 'assistant';
-  text: string;
-  meta?: NlpResponse;
-}
+const AUTOMATION_STEPS = ['Issue', 'AI Brief', 'Review', 'Approve', 'Ansible', 'Audit'];
 
 interface IntelligenceAutomationProps {
-  externalPrompt?: { text: string; seq: number } | null;
   onNavigateSection?: (id: string) => void;
+  onOpenAiChat?: (question: string) => void;
   onOpenPlatform?: () => void;
   isAuthenticated?: boolean;
 }
 
 export const IntelligenceAutomationSections: React.FC<IntelligenceAutomationProps> = ({
-  externalPrompt,
   onNavigateSection,
+  onOpenAiChat,
   onOpenPlatform,
   isAuthenticated,
 }) => {
   const [approvalStage, setApprovalStage] = useState<0 | 1 | 2>(0);
-  const [chatInput, setChatInput] = useState('');
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      role: 'assistant',
-      text: 'Ask about Proxmox VMs, Docker, Isolation Forest anomalies, or approval-gated Ansible.',
-      meta: runNlpQuery('ai roadmap'),
-    },
-  ]);
-
+  const [previewPrompt, setPreviewPrompt] = useState('');
   const prefersReducedMotion = useReducedMotion();
-
-  const submitNlpQuestion = (questionText: string) => {
-    const clean = questionText.trim();
-    if (!clean) return;
-    const response = runNlpQuery(clean);
-    setMessages((prev) => [
-      ...prev.slice(-2),
-      { role: 'user', text: clean },
-      { role: 'assistant', text: response.answer, meta: response },
-    ]);
-    setChatInput('');
-  };
-
-  useEffect(() => {
-    if (externalPrompt && externalPrompt.text.trim()) {
-      submitNlpQuestion(externalPrompt.text);
-    }
-  }, [externalPrompt]);
 
   const handleRunApprovalDemo = () => {
     if (approvalStage === 0) {
@@ -117,9 +78,13 @@ export const IntelligenceAutomationSections: React.FC<IntelligenceAutomationProp
 
   const activeAutoIndex = approvalStage === 0 ? 2 : approvalStage === 1 ? 4 : 5;
 
+  const triggerChat = (q: string) => {
+    if (onOpenAiChat) onOpenAiChat(q);
+  };
+
   return (
     <>
-      {/* Zig-Zag Grafana Feature Showcase: "See clearly. Act faster. Automate safely." */}
+      {/* Zig-Zag Grafana Feature Showcase */}
       <section id="intelligence" className="opsp-section">
         <div className="opsp-container">
           <motion.div
@@ -132,7 +97,7 @@ export const IntelligenceAutomationSections: React.FC<IntelligenceAutomationProp
             <h2>See clearly. Act faster. Automate safely.</h2>
           </motion.div>
 
-          {/* Row 1 (Copy Left, Violet-Framed AI Assistant UI Right — like Grafana Screenshot 4) */}
+          {/* Row 1: AI for modern operations (Copy Left + Violet-Framed Assistant Launch UI Right) */}
           <div className="gf-zigzag-row">
             <div className="gf-zigzag-copy">
               <div className="gf-icon-square violet">
@@ -140,92 +105,64 @@ export const IntelligenceAutomationSections: React.FC<IntelligenceAutomationProp
               </div>
               <h3>AI for modern operations</h3>
               <p>
-                Combine live infrastructure telemetry, Scikit-learn Isolation Forest anomaly
-                detection, and contextual diagnostics. Test natural-language troubleshooting right
-                now with our client-side NLP assistant while the full Core AI engine joins next
-                phase.
+                Combine infrastructure telemetry, Scikit-learn Isolation Forest anomaly detection,
+                and contextual AI diagnostics. Open OpsPilot AI for a full ChatGPT-style
+                interactive session powered by our NLP module (Core AI telemetry inference joins
+                next phase).
               </p>
               <button
                 type="button"
                 className="apple-text-link"
-                onClick={() => submitNlpQuestion('How does Isolation Forest anomaly detection work?')}
+                onClick={() => triggerChat('What is OpsPilot?')}
               >
-                Ask about anomaly detection <ArrowRight size={14} />
+                Launch OpsPilot AI Chat <ArrowRight size={14} />
               </button>
             </div>
 
             <div className="gf-tint-frame tint-violet">
               <div className="gf-dark-window">
                 <div className="gf-window-bar">
-                  <span className="gf-crumb">OpsPilot &gt; Assistant · NLP Module</span>
+                  <span className="gf-crumb">OpsPilot &gt; Assistant · NLP Engine</span>
                   <span className="nlp-phase-badge">Core AI Next Phase</span>
                 </div>
 
-                <div className="nlp-chat-log compact-log" aria-live="polite">
-                  {messages.map((msg, idx) => (
-                    <div key={idx} className={`nlp-msg ${msg.role}`}>
-                      {msg.role === 'user' ? (
-                        <div className="nlp-user-bubble">{msg.text}</div>
-                      ) : (
-                        <div className="nlp-bot-bubble dark-inner">
-                          {msg.meta && (
-                            <div className="nlp-meta-strip">
-                              <span className="nlp-intent-tag">
-                                <Sparkles size={11} /> {msg.meta.intent}
-                              </span>
-                              <span className="nlp-conf-tag">{msg.meta.confidence}</span>
-                            </div>
-                          )}
-                          <p>{msg.text}</p>
-                          {msg.meta?.targetSection && onNavigateSection && (
-                            <div className="nlp-entities-row">
-                              {msg.meta.entities.slice(0, 2).map((ent) => (
-                                <span key={ent} className="spec-pill dark-pill">
-                                  {ent}
-                                </span>
-                              ))}
-                              <button
-                                type="button"
-                                className="nlp-jump-btn"
-                                onClick={() => onNavigateSection(msg.meta!.targetSection!)}
-                              >
-                                {msg.meta.targetLabel} <ArrowRight size={11} />
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
+                <div className="gf-assistant-showcase-body">
+                  <OpsPilotLogo size={68} showText={false} animated />
+                  <h4>Hi, I&apos;m OpsPilot Assistant</h4>
+                  <p>
+                    Ask a question below to launch the interactive reasoning &amp; token-streaming
+                    workspace.
+                  </p>
 
-                <div className="nlp-prompts-row">
-                  {NLP_SUGGESTED_PROMPTS.slice(0, 2).map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      className="nlp-prompt-chip dark-chip"
-                      onClick={() => submitNlpQuestion(prompt)}
-                    >
-                      {prompt}
-                    </button>
-                  ))}
+                  <div className="gf-prompt-chips-wrap">
+                    {NLP_SUGGESTED_PROMPTS.slice(0, 3).map((prompt) => (
+                      <button
+                        key={prompt}
+                        type="button"
+                        className="nlp-prompt-chip dark-chip"
+                        onClick={() => triggerChat(prompt)}
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <form
                   className="nlp-input-glow-bar dark-input"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    submitNlpQuestion(chatInput);
+                    triggerChat(previewPrompt || 'What is OpsPilot?');
+                    setPreviewPrompt('');
                   }}
                 >
-                  <Terminal size={14} className="nlp-input-icon" />
+                  <Sparkles size={14} className="nlp-input-icon" />
                   <input
                     type="text"
-                    value={chatInput}
-                    onChange={(e) => setChatInput(e.target.value)}
+                    value={previewPrompt}
+                    onChange={(e) => setPreviewPrompt(e.target.value)}
                     placeholder="Ask OpsPilot AI..."
-                    aria-label="Ask OpsPilot NLP assistant"
+                    aria-label="Open OpsPilot AI chat"
                   />
                   <button type="submit" className="apple-pill-cta nlp-send-btn">
                     <Send size={12} /> Ask AI
@@ -235,7 +172,7 @@ export const IntelligenceAutomationSections: React.FC<IntelligenceAutomationProp
             </div>
           </div>
 
-          {/* Row 2 (Sky-Framed UI Left, Copy Right — like Grafana Screenshot 2) */}
+          {/* Row 2: Sky-Framed Hybrid Collectors UI Left + Copy Right */}
           <div className="gf-zigzag-row reverse">
             <div className="gf-tint-frame tint-sky">
               <div className="gf-dark-window">
@@ -301,7 +238,7 @@ export const IntelligenceAutomationSections: React.FC<IntelligenceAutomationProp
             </div>
           </div>
 
-          {/* Row 3 (Copy Left, Peach-Framed Approval Workbench Right — like Grafana Screenshot 3) */}
+          {/* Row 3: Controlled Automation (Copy Left + Peach-Framed Workbench Right) */}
           <div id="automation" className="gf-zigzag-row">
             <div className="gf-zigzag-copy">
               <div className="gf-icon-square peach">
@@ -313,11 +250,7 @@ export const IntelligenceAutomationSections: React.FC<IntelligenceAutomationProp
                 RBAC-verified human approval before Ansible executes and writes an immutable audit
                 record.
               </p>
-              <button
-                type="button"
-                className="apple-text-link"
-                onClick={handleRunApprovalDemo}
-              >
+              <button type="button" className="apple-text-link" onClick={handleRunApprovalDemo}>
                 {approvalStage === 0 ? 'Test operator approval flow' : 'Reset approval demo'}{' '}
                 <ArrowRight size={14} />
               </button>
@@ -379,11 +312,16 @@ export const IntelligenceAutomationSections: React.FC<IntelligenceAutomationProp
         </div>
       </section>
 
-      {/* Dark Telemetry Demo Banner (Grafana Screenshot 7: "Demo time") */}
+      {/* Dark Telemetry Demo Showcase Banner */}
       <section className="opsp-section gf-demo-band-wrap">
         <div className="opsp-container">
           <div className="gf-demo-banner">
-            <svg className="gf-banner-bg-chart" viewBox="0 0 900 260" preserveAspectRatio="none" aria-hidden="true">
+            <svg
+              className="gf-banner-bg-chart"
+              viewBox="0 0 900 260"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
               <polyline
                 fill="none"
                 stroke="rgba(251, 146, 60, 0.35)"
@@ -401,7 +339,8 @@ export const IntelligenceAutomationSections: React.FC<IntelligenceAutomationProp
               <h3>Live workbench: Launch OpsPilot</h3>
               <p>Jump straight into the interactive hybrid control plane.</p>
               <button type="button" className="gf-banner-link" onClick={onOpenPlatform}>
-                {isAuthenticated ? 'Open Control Plane' : 'Start Free Account'} <ArrowRight size={14} />
+                {isAuthenticated ? 'Open Control Plane' : 'Start Free Account'}{' '}
+                <ArrowRight size={14} />
               </button>
             </div>
           </div>
