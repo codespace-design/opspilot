@@ -2789,7 +2789,7 @@ code {
 
 .stage-3d-canvas-wrap {
   position: relative;
-  height: 440px;
+  height: 500px;
   border-radius: 20px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
@@ -2799,8 +2799,84 @@ code {
   user-select: none;
 }
 
+.stage-3d-canvas-wrap:active {
+  cursor: grabbing;
+}
+
 .stage-compact .stage-3d-canvas-wrap {
   height: 360px;
+}
+
+.stage-workflow-bar {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+
+.stage-workflow-bar > * {
+  pointer-events: auto;
+}
+
+.workflow-step-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.workflow-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(15, 23, 42, 0.78);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+[data-theme="light"] .workflow-step-pill {
+  background: rgba(255, 255, 255, 0.88);
+  color: #334155;
+  border-color: rgba(100, 116, 139, 0.28);
+}
+
+.workflow-step-pill.active,
+.workflow-step-pill:hover {
+  background: #0071e3;
+  color: #ffffff;
+  border-color: #0071e3;
+}
+
+.wf-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.hotspot-pin-gpu {
+  left: 0;
+  top: 0;
+  z-index: 3;
+}
+
+.stage-pill-btn.active {
+  background: #0071e3;
+  color: #ffffff;
+  border-color: #0071e3;
 }
 
 .stage-3d-canvas-wrap.grabbing {
@@ -2969,6 +3045,39 @@ code {
   font-size: 13px;
   line-height: 1.5;
   color: var(--text-muted);
+}
+
+.stage-next-step-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-editor);
+  color: var(--text-bright);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stage-next-step-btn:hover {
+  border-color: #0071e3;
+  color: #0071e3;
+}
+
+.hotspot-meaning-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--bg-editor);
+  border: 1px solid var(--border-subtle);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
 }
 
 .hotspot-metrics-row {

@@ -429,11 +429,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="apple-container">
           <div className="apple-section-head">
             <div>
-              <p className="apple-eyebrow">INTERACTIVE 3D SERVER ROOM</p>
-              <h2>Navigate the 3D server room.</h2>
+              <p className="apple-eyebrow">INTERACTIVE 3D SERVER ROOM &amp; WORKFLOW</p>
+              <h2>See how OpsPilot runs inside a real server room.</h2>
               <p className="apple-muted">
-                Drag with your mouse to inspect bare-metal Linux racks, Proxmox VMs, Docker
-                containers, and AWS EC2 uplinks, zoom in, or pull out live VM blades.
+                Step through all 5 live operations stages—Inventory Discovery, 15s Prometheus
+                Scraping, Threshold Alerts, AI Diagnosis, and Approval-Gated Ansible—or drag to
+                explore Linux racks, slide-out Proxmox VMs, Docker pods, and the NOC console.
               </p>
             </div>
           </div>
