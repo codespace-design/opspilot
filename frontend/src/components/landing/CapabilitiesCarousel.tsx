@@ -15,10 +15,12 @@ import {
 
 interface CapabilityCardSpec {
   id: string;
+  tabLabel: string;
   eyebrow: string;
   title: string;
   description: string;
   accent: string;
+  washTint: string;
   tech: string[];
   capabilities: string[];
   renderVisual: () => React.ReactNode;
@@ -27,11 +29,13 @@ interface CapabilityCardSpec {
 const CAPABILITY_CARDS: CapabilityCardSpec[] = [
   {
     id: 'linux',
+    tabLabel: 'Linux',
     eyebrow: '01 · LINUX INFRASTRUCTURE',
     title: 'Your Physical Infrastructure, Under Control.',
     description:
       'Gain centralized visibility into your Linux servers with real-time infrastructure telemetry.',
     accent: '#22c55e',
+    washTint: 'rgba(34, 197, 94, 0.08)',
     tech: ['Linux', 'Node Exporter', 'Prometheus'],
     capabilities: [
       'Host monitoring',
@@ -69,11 +73,13 @@ const CAPABILITY_CARDS: CapabilityCardSpec[] = [
   },
   {
     id: 'proxmox',
+    tabLabel: 'Proxmox VE',
     eyebrow: '02 · PROXMOX VIRTUALIZATION',
     title: 'Every Virtual Machine. Accounted For.',
     description:
       'Monitor and manage your Proxmox virtualization environment from a centralized control plane.',
     accent: '#a78bfa',
+    washTint: 'rgba(167, 139, 250, 0.09)',
     tech: ['Proxmox VE API', 'Django integration'],
     capabilities: [
       'VM discovery',
@@ -109,10 +115,12 @@ const CAPABILITY_CARDS: CapabilityCardSpec[] = [
   },
   {
     id: 'docker',
+    tabLabel: 'Docker',
     eyebrow: '03 · DOCKER INFRASTRUCTURE',
     title: 'Containers Without Blind Spots.',
     description: 'Understand container health, resource consumption, and workload performance.',
     accent: '#38bdf8',
+    washTint: 'rgba(56, 189, 248, 0.09)',
     tech: ['Docker', 'cAdvisor', 'Prometheus'],
     capabilities: [
       'Container monitoring',
@@ -148,11 +156,13 @@ const CAPABILITY_CARDS: CapabilityCardSpec[] = [
   },
   {
     id: 'aws',
+    tabLabel: 'AWS EC2',
     eyebrow: '04 · AWS EC2',
     title: 'Cloud Infrastructure, Connected.',
     description:
       'Bring your AWS compute resources into the same infrastructure management experience.',
     accent: '#f59e0b',
+    washTint: 'rgba(245, 158, 11, 0.09)',
     tech: ['AWS', 'EC2', 'Boto3'],
     capabilities: [
       'Instance discovery',
@@ -186,11 +196,13 @@ const CAPABILITY_CARDS: CapabilityCardSpec[] = [
   },
   {
     id: 'ai',
+    tabLabel: 'AI Intelligence',
     eyebrow: '05 · AI INFRASTRUCTURE INTELLIGENCE',
     title: "Don't Just Monitor. Understand.",
     description:
       'Combine infrastructure telemetry, anomaly detection, and contextual AI troubleshooting.',
     accent: '#10b981',
+    washTint: 'rgba(16, 185, 129, 0.09)',
     tech: ['AI Copilot', 'Scikit-learn Isolation Forest', 'Threshold Engine'],
     capabilities: [
       'AI troubleshooting',
@@ -267,8 +279,28 @@ export const CapabilitiesCarousel: React.FC = () => {
           <span className="opsp-eyebrow">INFRASTRUCTURE CAPABILITIES</span>
           <h2>Every Environment. One Unified View.</h2>
           <p className="opsp-lead-muted">
-            Step through each supported compute and intelligence layer inside one focused view.
+            Switch environments or let the showcase cycle cleanly through each compute &amp;
+            intelligence layer.
           </p>
+        </div>
+
+        {/* Grafana-inspired Top Environment Tab Bar */}
+        <div className="cap-tabs-row" role="tablist" aria-label="Infrastructure capabilities">
+          {CAPABILITY_CARDS.map((card, idx) => (
+            <button
+              key={card.id}
+              type="button"
+              role="tab"
+              aria-selected={activeIndex === idx}
+              className={`cap-tab-btn ${activeIndex === idx ? 'active' : ''}`}
+              onClick={() => goTo(idx, idx >= activeIndex ? 1 : -1)}
+            >
+              {card.tabLabel}
+              {activeIndex === idx && (
+                <span className="cap-tab-underline" style={{ backgroundColor: card.accent }} />
+              )}
+            </button>
+          ))}
         </div>
 
         {/* Single Enlarged Feature Card Presentation (Only 1 card mounted & visible at any moment) */}
@@ -288,6 +320,9 @@ export const CapabilitiesCarousel: React.FC = () => {
             <motion.article
               key={activeCard.id}
               className="single-feature-card"
+              style={{
+                backgroundImage: `radial-gradient(circle at 85% 18%, ${activeCard.washTint}, transparent 58%)`,
+              }}
               initial={
                 prefersReducedMotion
                   ? { opacity: 0 }
@@ -355,13 +390,11 @@ export const CapabilitiesCarousel: React.FC = () => {
               <ChevronLeft size={16} />
             </button>
 
-            <div className="single-carousel-dots" role="tablist" aria-label="Select capability">
+            <div className="single-carousel-dots" aria-label="Capability pagination">
               {CAPABILITY_CARDS.map((card, idx) => (
                 <button
                   key={card.id}
                   type="button"
-                  role="tab"
-                  aria-selected={activeIndex === idx}
                   aria-label={card.eyebrow}
                   className={`carousel-dot ${activeIndex === idx ? 'active' : ''}`}
                   onClick={() => goTo(idx, idx >= activeIndex ? 1 : -1)}

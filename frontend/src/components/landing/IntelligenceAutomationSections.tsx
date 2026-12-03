@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   Activity,
   AlertTriangle,
   ArrowDown,
+  ArrowRight,
   Bot,
   CheckCircle2,
   ClipboardCheck,
@@ -14,10 +15,13 @@ import {
   Lock,
   Play,
   RotateCcw,
+  Send,
   Server,
   ShieldCheck,
+  Sparkles,
   Terminal,
 } from 'lucide-react';
+import { NLP_SUGGESTED_PROMPTS, NlpResponse, runNlpQuery } from '../../utils/nlpAssistant';
 
 type IntelMode = 'copilot' | 'anomaly' | 'alerts';
 
@@ -28,48 +32,28 @@ const INTEL_MODULES: Record<
     subtitle: string;
     description: string;
     pipeline: string[];
-    panelTitle: string;
-    panelRows: Array<{ key: string; val: string }>;
   }
 > = {
   copilot: {
     title: 'AI Troubleshooting Copilot',
-    subtitle: 'CONTEXTUAL DIAGNOSTICS',
+    subtitle: 'NLP ASSISTANT · CORE AI NEXT PHASE',
     description:
-      'Correlates active infrastructure context, service logs, and recent telemetry snapshots to surface structured root-cause guidance without modifying production state.',
-    pipeline: ['Host & Container Context', 'Incident Timeline', 'Diagnostic Guidance'],
-    panelTitle: 'Copilot Diagnostic Brief',
-    panelRows: [
-      { key: 'Context Scope', val: 'Host + Container Metadata + Alert State' },
-      { key: 'Analysis', val: 'Correlates elevated workload activity with recent restart events' },
-      { key: 'Recommendation', val: 'Propose scoped Ansible service-recovery playbook for operator review' },
-    ],
+      'Preview natural-language troubleshooting today via our client-side NLP intent module; full live Prometheus log & metric synthesis joins in the next phase.',
+    pipeline: ['Natural-Language Query', 'NLP Intent & Entities', 'Contextual Guidance'],
   },
   anomaly: {
     title: 'Anomaly Detection',
     subtitle: 'SCIKIT-LEARN ISOLATION FOREST',
     description:
-      'Applies Scikit-learn Isolation Forest across retained infrastructure snapshots to detect unusual behavioral shifts that static limits alone miss.',
-    pipeline: ['Snapshot History', 'Isolation Forest Model', 'Deviation Flagged'],
-    panelTitle: 'Isolation Forest Evaluation',
-    panelRows: [
-      { key: 'Algorithm', val: 'Scikit-learn IsolationForest' },
-      { key: 'Signal Basis', val: 'Multi-feature metric snapshots stored in PostgreSQL 16' },
-      { key: 'Outcome', val: 'Flags behavioral outliers for operator inspection & incident correlation' },
-    ],
+      'Applies Scikit-learn Isolation Forest across retained infrastructure snapshots in PostgreSQL 16 to detect unusual patterns beyond static thresholds.',
+    pipeline: ['Snapshot History', 'Isolation Forest', 'Outlier Flagged'],
   },
   alerts: {
     title: 'Intelligent Alerts',
     subtitle: 'THRESHOLD RULE ENGINE',
     description:
-      'Continuously evaluates user-configured threshold rules across compute resources to raise traceable WARNING and CRITICAL incidents when conditions need attention.',
-    pipeline: ['Metric Evaluation', 'Threshold Rule Match', 'Incident Lifecycle'],
-    panelTitle: 'Alert Rule Lifecycle',
-    panelRows: [
-      { key: 'Evaluation Cycle', val: 'Scheduled Celery Beat & Worker checks' },
-      { key: 'States', val: 'ACTIVE → ACKNOWLEDGED → RESOLVED' },
-      { key: 'Routing', val: 'Linked directly to affected inventory target & Copilot context' },
-    ],
+      'Evaluates user-configured threshold rules on scheduled Celery intervals to open traceable WARNING and CRITICAL incidents across resources.',
+    pipeline: ['Rule Evaluation', 'Threshold Breach', 'Incident Lifecycle'],
   },
 };
 
@@ -106,8 +90,8 @@ const ARCH_LAYERS = [
       'Convert infrastructure telemetry into anomaly detection, diagnostics, and actionable recommendations.',
     tech: [
       'AI Troubleshooting Copilot',
-      'Scikit-learn',
-      'Isolation Forest',
+      'NLP Query Layer',
+      'Scikit-learn Isolation Forest',
       'Threshold Alert Engine',
     ],
     accent: '#a78bfa',
@@ -132,12 +116,53 @@ const AUTOMATION_STEPS = [
   'Result verification',
 ];
 
-export const IntelligenceAutomationSections: React.FC = () => {
+interface ChatMessage {
+  role: 'user' | 'assistant';
+  text: string;
+  meta?: NlpResponse;
+}
+
+interface IntelligenceAutomationProps {
+  externalPrompt?: { text: string; seq: number } | null;
+  onNavigateSection?: (id: string) => void;
+}
+
+export const IntelligenceAutomationSections: React.FC<IntelligenceAutomationProps> = ({
+  externalPrompt,
+  onNavigateSection,
+}) => {
   const [intelMode, setIntelMode] = useState<IntelMode>('copilot');
   const [approvalStage, setApprovalStage] = useState<0 | 1 | 2>(0);
-  const prefersReducedMotion = useReducedMotion();
+  const [chatInput, setChatInput] = useState('');
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      role: 'assistant',
+      text: 'Ask anything about OpsPilot infrastructure monitoring, Isolation Forest anomaly detection, or approval-gated Ansible automation.',
+      meta: runNlpQuery('ai roadmap'),
+    },
+  ]);
 
+  const prefersReducedMotion = useReducedMotion();
   const currentIntel = INTEL_MODULES[intelMode];
+
+  const submitNlpQuestion = (questionText: string) => {
+    const clean = questionText.trim();
+    if (!clean) return;
+    const response = runNlpQuery(clean);
+    setIntelMode('copilot');
+    setMessages((prev) => [
+      ...prev.slice(-4),
+      { role: 'user', text: clean },
+      { role: 'assistant', text: response.answer, meta: response },
+    ]);
+    setChatInput('');
+  };
+
+  useEffect(() => {
+    if (externalPrompt && externalPrompt.text.trim()) {
+      submitNlpQuestion(externalPrompt.text);
+    }
+  }, [externalPrompt]);
 
   const handleRunApprovalDemo = () => {
     if (approvalStage === 0) {
@@ -154,7 +179,7 @@ export const IntelligenceAutomationSections: React.FC = () => {
 
   return (
     <>
-      {/* 05. Intelligence Layer */}
+      {/* 05. Intelligence Layer + Interactive Ask OpsPilot NLP Chatbot */}
       <section id="intelligence" className="opsp-section">
         <div className="opsp-container">
           <motion.div
@@ -167,8 +192,8 @@ export const IntelligenceAutomationSections: React.FC = () => {
             <span className="opsp-eyebrow">INTELLIGENCE LAYER</span>
             <h2>From Raw Metrics to Actionable Intelligence.</h2>
             <p className="opsp-lead-muted">
-              Telemetry alone creates noise. OpsPilot synthesizes metrics, anomaly signals, and
-              threshold rules into clear operational context.
+              Ask our lightweight NLP assistant how OpsPilot works today, while exploring the
+              AI Troubleshooting Copilot, Isolation Forest anomaly engine, and rule alerts.
             </p>
           </motion.div>
 
@@ -202,17 +227,11 @@ export const IntelligenceAutomationSections: React.FC = () => {
               })}
             </div>
 
-            {/* Central Intelligence Stream & Diagnostic Panel */}
-            <motion.div
-              key={intelMode}
-              className="intel-console-panel"
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-            >
+            {/* Interactive Grafana-Style Ask AI & NLP Chatbot Panel */}
+            <div className="intel-console-panel">
               <div className="intel-stream-header">
-                <span>TELEMETRY STREAM PIPELINE</span>
-                <code>{currentIntel.subtitle}</code>
+                <span>OPSPILOT ASK AI · CLIENT-SIDE NLP MODULE</span>
+                <span className="nlp-phase-badge">Core AI in Next Phase</span>
               </div>
 
               <div className="intel-stream-nodes">
@@ -223,29 +242,91 @@ export const IntelligenceAutomationSections: React.FC = () => {
                       {node}
                     </div>
                     {i < currentIntel.pipeline.length - 1 && (
-                      <div className="intel-stream-line" aria-hidden="true">
-                        <span className="intel-stream-packet" />
-                      </div>
+                      <div className="intel-stream-line" aria-hidden="true" />
                     )}
                   </React.Fragment>
                 ))}
               </div>
 
-              <div className="intel-diagnostic-box">
-                <div className="intel-diag-head">
-                  <Terminal size={14} />
-                  <strong>{currentIntel.panelTitle}</strong>
-                </div>
-                <div className="intel-diag-rows">
-                  {currentIntel.panelRows.map((row) => (
-                    <div key={row.key} className="intel-diag-row">
-                      <span>{row.key}</span>
-                      <strong>{row.val}</strong>
-                    </div>
-                  ))}
-                </div>
+              {/* Conversation Thread */}
+              <div className="nlp-chat-log" aria-live="polite">
+                {messages.map((msg, idx) => (
+                  <div key={idx} className={`nlp-msg ${msg.role}`}>
+                    {msg.role === 'user' ? (
+                      <div className="nlp-user-bubble">{msg.text}</div>
+                    ) : (
+                      <div className="nlp-bot-bubble">
+                        {msg.meta && (
+                          <div className="nlp-meta-strip">
+                            <span className="nlp-intent-tag">
+                              <Sparkles size={11} /> {msg.meta.intent}
+                            </span>
+                            <span className="nlp-conf-tag">
+                              {msg.meta.confidence} match
+                            </span>
+                          </div>
+                        )}
+                        <p>{msg.text}</p>
+                        {msg.meta && (
+                          <div className="nlp-entities-row">
+                            {msg.meta.entities.map((ent) => (
+                              <span key={ent} className="spec-pill">
+                                {ent}
+                              </span>
+                            ))}
+                            {msg.meta.targetSection && onNavigateSection && (
+                              <button
+                                type="button"
+                                className="nlp-jump-btn"
+                                onClick={() => onNavigateSection(msg.meta!.targetSection!)}
+                              >
+                                {msg.meta.targetLabel || 'View Section'}{' '}
+                                <ArrowRight size={11} />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
-            </motion.div>
+
+              {/* Quick Suggested Questions */}
+              <div className="nlp-prompts-row">
+                {NLP_SUGGESTED_PROMPTS.slice(0, 3).map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    className="nlp-prompt-chip"
+                    onClick={() => submitNlpQuestion(prompt)}
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+
+              {/* Grafana-Style Glow Input Bar */}
+              <form
+                className="nlp-input-glow-bar"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  submitNlpQuestion(chatInput);
+                }}
+              >
+                <Terminal size={15} className="nlp-input-icon" />
+                <input
+                  type="text"
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  placeholder="Ask OpsPilot AI (e.g. Proxmox VMs, Isolation Forest, Ansible gate)..."
+                  aria-label="Ask OpsPilot NLP assistant"
+                />
+                <button type="submit" className="apple-pill-cta nlp-send-btn">
+                  <Send size={13} /> Ask AI
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       </section>
