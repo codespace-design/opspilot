@@ -23,217 +23,80 @@ interface CapabilityCardSpec {
   washTint: string;
   tech: string[];
   capabilities: string[];
-  renderVisual: () => React.ReactNode;
+  icon: React.FC<{ size?: number }>;
+  visualNote: string;
 }
 
 const CAPABILITY_CARDS: CapabilityCardSpec[] = [
   {
     id: 'linux',
     tabLabel: 'Linux',
-    eyebrow: '01 · LINUX INFRASTRUCTURE',
+    eyebrow: 'LINUX INFRASTRUCTURE',
     title: 'Your Physical Infrastructure, Under Control.',
     description:
-      'Gain centralized visibility into your Linux servers with real-time infrastructure telemetry.',
+      'Gain centralized visibility into Linux servers with real-time CPU, memory, disk, and network telemetry.',
     accent: '#22c55e',
-    washTint: 'rgba(34, 197, 94, 0.08)',
+    washTint: 'rgba(34, 197, 94, 0.09)',
     tech: ['Linux', 'Node Exporter', 'Prometheus'],
-    capabilities: [
-      'Host monitoring',
-      'Resource utilization',
-      'Network monitoring',
-      'Server health',
-      'Alerting',
-    ],
-    renderVisual: () => (
-      <div className="cap-visual-stage">
-        <div className="cap-chassis-stack">
-          {['Physical Compute Node', 'Kernel & Disk I/O Bus', 'Network Interface Telemetry'].map(
-            (slot, idx) => (
-              <div key={slot} className="cap-metal-blade">
-                <div className="cap-blade-left">
-                  <span className="cap-status-dot ok" />
-                  <strong>{slot}</strong>
-                </div>
-                <div className="cap-signal-bars" aria-hidden="true">
-                  <span className="sig-bar active" />
-                  <span className="sig-bar active" />
-                  <span className={`sig-bar ${idx < 2 ? 'active' : ''}`} />
-                  <span className="sig-bar" />
-                </div>
-              </div>
-            )
-          )}
-        </div>
-        <div className="cap-telemetry-pills">
-          <span>CPU · Memory · Disk · Network</span>
-          <span>Scrape Target :9100</span>
-        </div>
-      </div>
-    ),
+    capabilities: ['Host monitoring', 'Resource utilization', 'Network monitoring', 'Alerting'],
+    icon: Server,
+    visualNote: 'Physical Nodes → Node Exporter :9100 → Prometheus',
   },
   {
     id: 'proxmox',
     tabLabel: 'Proxmox VE',
-    eyebrow: '02 · PROXMOX VIRTUALIZATION',
+    eyebrow: 'PROXMOX VIRTUALIZATION',
     title: 'Every Virtual Machine. Accounted For.',
     description:
-      'Monitor and manage your Proxmox virtualization environment from a centralized control plane.',
+      'Discover hypervisors and guest VMs, track allocation state, and map host-to-VM relationships in one place.',
     accent: '#a78bfa',
-    washTint: 'rgba(167, 139, 250, 0.09)',
-    tech: ['Proxmox VE API', 'Django integration'],
-    capabilities: [
-      'VM discovery',
-      'VM status',
-      'Resource monitoring',
-      'Host-to-VM relationships',
-    ],
-    renderVisual: () => (
-      <div className="cap-visual-stage">
-        <div className="cap-vm-topology">
-          <div className="cap-host-node">
-            <Cpu size={16} />
-            <div>
-              <strong>Proxmox VE Hypervisor</strong>
-              <small>Physical Virtualization Host</small>
-            </div>
-          </div>
-          <div className="cap-tree-connector" />
-          <div className="cap-vm-row">
-            {['Guest VM · API Tier', 'Guest VM · Auth Service', 'Guest VM · Background Worker'].map(
-              (vm) => (
-                <div key={vm} className="cap-floating-vm">
-                  <span className="cap-status-dot purple" />
-                  <strong>{vm}</strong>
-                  <small>Allocated vCPU / Memory</small>
-                </div>
-              )
-            )}
-          </div>
-        </div>
-      </div>
-    ),
+    washTint: 'rgba(167, 139, 250, 0.1)',
+    tech: ['Proxmox VE API', 'Django Integration'],
+    capabilities: ['VM discovery', 'VM status', 'Resource monitoring', 'Host-to-VM mapping'],
+    icon: Cpu,
+    visualNote: 'Proxmox VE Host → Guest VMs → Control Plane',
   },
   {
     id: 'docker',
     tabLabel: 'Docker',
-    eyebrow: '03 · DOCKER INFRASTRUCTURE',
+    eyebrow: 'DOCKER INFRASTRUCTURE',
     title: 'Containers Without Blind Spots.',
-    description: 'Understand container health, resource consumption, and workload performance.',
+    description:
+      'Track container health, workload resource consumption, and isolated microservice performance cleanly.',
     accent: '#38bdf8',
-    washTint: 'rgba(56, 189, 248, 0.09)',
+    washTint: 'rgba(56, 189, 248, 0.1)',
     tech: ['Docker', 'cAdvisor', 'Prometheus'],
-    capabilities: [
-      'Container monitoring',
-      'CPU and memory utilization',
-      'Container health',
-      'Workload visibility',
-    ],
-    renderVisual: () => (
-      <div className="cap-visual-stage">
-        <div className="cap-docker-grid">
-          {[
-            { name: 'Application API', layer: 'Workload Container' },
-            { name: 'Celery Worker', layer: 'Async Queue Container' },
-            { name: 'Redis Broker', layer: 'Cache & Messaging' },
-            { name: 'PostgreSQL 16', layer: 'Relational Store' },
-          ].map((c) => (
-            <div key={c.name} className="cap-container-block">
-              <Layers size={15} />
-              <div>
-                <strong>{c.name}</strong>
-                <small>{c.layer}</small>
-              </div>
-              <span className="cap-status-dot cyan" />
-            </div>
-          ))}
-        </div>
-        <div className="cap-telemetry-pills">
-          <span>cAdvisor Per-Container Metrics</span>
-          <span>Port :8080</span>
-        </div>
-      </div>
-    ),
+    capabilities: ['Container monitoring', 'CPU & memory tracking', 'Container health', 'Workload visibility'],
+    icon: Layers,
+    visualNote: 'Containers → cAdvisor :8080 → Prometheus',
   },
   {
     id: 'aws',
     tabLabel: 'AWS EC2',
-    eyebrow: '04 · AWS EC2',
+    eyebrow: 'AWS EC2 CLOUD',
     title: 'Cloud Infrastructure, Connected.',
     description:
-      'Bring your AWS compute resources into the same infrastructure management experience.',
+      'Discover AWS compute instances, inspect state and metadata, and manage cloud targets alongside on-prem.',
     accent: '#f59e0b',
-    washTint: 'rgba(245, 158, 11, 0.09)',
+    washTint: 'rgba(245, 158, 11, 0.1)',
     tech: ['AWS', 'EC2', 'Boto3'],
-    capabilities: [
-      'Instance discovery',
-      'Instance state monitoring',
-      'Instance metadata',
-      'Cloud resource visibility',
-    ],
-    renderVisual: () => (
-      <div className="cap-visual-stage">
-        <div className="cap-cloud-topology">
-          <div className="cap-cloud-region">
-            <Cloud size={16} />
-            <strong>AWS Regional VPC &amp; Availability Zones</strong>
-          </div>
-          <div className="cap-az-grid">
-            {['Availability Zone A · EC2 Instance', 'Availability Zone B · EC2 Instance'].map(
-              (az) => (
-                <div key={az} className="cap-az-card">
-                  <Server size={14} />
-                  <div>
-                    <strong>{az}</strong>
-                    <small>State, IP, Region &amp; Instance Metadata via Boto3</small>
-                  </div>
-                </div>
-              )
-            )}
-          </div>
-        </div>
-      </div>
-    ),
+    capabilities: ['Instance discovery', 'State monitoring', 'Instance metadata', 'Hybrid cloud view'],
+    icon: Cloud,
+    visualNote: 'AWS Region / AZ → Boto3 SDK → OpsPilot Inventory',
   },
   {
     id: 'ai',
     tabLabel: 'AI Intelligence',
-    eyebrow: '05 · AI INFRASTRUCTURE INTELLIGENCE',
+    eyebrow: 'AI INFRASTRUCTURE INTELLIGENCE',
     title: "Don't Just Monitor. Understand.",
     description:
-      'Combine infrastructure telemetry, anomaly detection, and contextual AI troubleshooting.',
+      'Unite telemetry streams, Scikit-learn Isolation Forest anomaly detection, and contextual AI troubleshooting.',
     accent: '#10b981',
-    washTint: 'rgba(16, 185, 129, 0.09)',
-    tech: ['AI Copilot', 'Scikit-learn Isolation Forest', 'Threshold Engine'],
-    capabilities: [
-      'AI troubleshooting',
-      'Isolation Forest anomaly detection',
-      'Threshold-based alerts',
-      'Incident context',
-      'Suggested remediation',
-    ],
-    renderVisual: () => (
-      <div className="cap-visual-stage">
-        <div className="cap-ai-diagram">
-          <div className="cap-ai-inputs">
-            <span>Telemetry Streams</span>
-            <span>Anomaly Window</span>
-            <span>Alert Rules</span>
-          </div>
-          <div className="cap-ai-hub">
-            <Sparkles size={18} />
-            <strong>OpsPilot Intelligence</strong>
-            <small>Isolation Forest + Context Synthesis</small>
-          </div>
-          <div className="cap-ai-output">
-            <Activity size={14} />
-            <div>
-              <strong>Contextual Recommendation</strong>
-              <small>Root cause correlated with incident history &amp; remediation playbook</small>
-            </div>
-          </div>
-        </div>
-      </div>
-    ),
+    washTint: 'rgba(16, 185, 129, 0.1)',
+    tech: ['AI Copilot', 'Isolation Forest', 'Threshold Rules'],
+    capabilities: ['AI troubleshooting', 'Anomaly detection', 'Threshold alerts', 'Guided remediation'],
+    icon: Sparkles,
+    visualNote: 'Metrics + Alerts → Isolation Forest & AI Context',
   },
 ];
 
@@ -271,20 +134,17 @@ export const CapabilitiesCarousel: React.FC = () => {
   };
 
   const activeCard = CAPABILITY_CARDS[activeIndex];
+  const CardIcon = activeCard.icon;
 
   return (
     <section id="capabilities" className="opsp-section opsp-alt-surface">
       <div className="opsp-container">
         <div className="opsp-section-header centered">
-          <span className="opsp-eyebrow">INFRASTRUCTURE CAPABILITIES</span>
+          <span className="opsp-eyebrow">CAPABILITIES</span>
           <h2>Every Environment. One Unified View.</h2>
-          <p className="opsp-lead-muted">
-            Switch environments or let the showcase cycle cleanly through each compute &amp;
-            intelligence layer.
-          </p>
         </div>
 
-        {/* Grafana-inspired Top Environment Tab Bar */}
+        {/* Clean Horizontal Tabs (Grafana Customer/Product Switcher Style) */}
         <div className="cap-tabs-row" role="tablist" aria-label="Infrastructure capabilities">
           {CAPABILITY_CARDS.map((card, idx) => (
             <button
@@ -303,7 +163,7 @@ export const CapabilitiesCarousel: React.FC = () => {
           ))}
         </div>
 
-        {/* Single Enlarged Feature Card Presentation (Only 1 card mounted & visible at any moment) */}
+        {/* Single Enlarged Feature Card (Only ONE card visible at any time) */}
         <div
           className="single-carousel-viewport"
           tabIndex={0}
@@ -319,14 +179,14 @@ export const CapabilitiesCarousel: React.FC = () => {
           <AnimatePresence mode="wait" initial={false}>
             <motion.article
               key={activeCard.id}
-              className="single-feature-card"
+              className="single-feature-card clean-single-card"
               style={{
-                backgroundImage: `radial-gradient(circle at 85% 18%, ${activeCard.washTint}, transparent 58%)`,
+                backgroundImage: `radial-gradient(circle at 88% 16%, ${activeCard.washTint}, transparent 55%)`,
               }}
               initial={
                 prefersReducedMotion
                   ? { opacity: 0 }
-                  : { opacity: 0, x: direction * 36, scale: 0.975 }
+                  : { opacity: 0, x: direction * 28, scale: 0.98 }
               }
               animate={
                 prefersReducedMotion ? { opacity: 1 } : { opacity: 1, x: 0, scale: 1.0 }
@@ -334,68 +194,61 @@ export const CapabilitiesCarousel: React.FC = () => {
               exit={
                 prefersReducedMotion
                   ? { opacity: 0 }
-                  : { opacity: 0, x: -direction * 36, scale: 0.975 }
+                  : { opacity: 0, x: -direction * 28, scale: 0.98 }
               }
-              transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="single-card-grid">
-                <div className="single-card-copy">
+              <div className="clean-card-layout">
+                <div className="clean-card-main">
                   <span className="opsp-eyebrow" style={{ color: activeCard.accent }}>
                     {activeCard.eyebrow}
                   </span>
                   <h3>{activeCard.title}</h3>
                   <p>{activeCard.description}</p>
 
-                  <div className="cap-meta-group">
-                    <small>TECHNOLOGY</small>
-                    <div className="cap-pill-list">
-                      {activeCard.tech.map((t) => (
-                        <span key={t} className="spec-pill">
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="cap-meta-group">
-                    <small>CAPABILITIES</small>
-                    <ul className="cap-check-grid">
-                      {activeCard.capabilities.map((c) => (
-                        <li key={c}>
-                          <span
-                            className="cap-bullet"
-                            style={{ backgroundColor: activeCard.accent }}
-                          />
-                          {c}
-                        </li>
-                      ))}
-                    </ul>
+                  <div className="clean-card-pills">
+                    {activeCard.tech.map((t) => (
+                      <span key={t} className="spec-pill">
+                        {t}
+                      </span>
+                    ))}
                   </div>
                 </div>
 
-                <div className="single-card-visual">{activeCard.renderVisual()}</div>
+                <div className="clean-card-aside">
+                  <div className="clean-card-icon-badge" style={{ borderColor: activeCard.accent }}>
+                    <CardIcon size={24} />
+                  </div>
+                  <div className="clean-card-route">
+                    <Activity size={13} style={{ color: activeCard.accent }} />
+                    <span>{activeCard.visualNote}</span>
+                  </div>
+                  <div className="clean-card-cap-list">
+                    {activeCard.capabilities.map((c) => (
+                      <span key={c}>{c}</span>
+                    ))}
+                  </div>
+                </div>
               </div>
             </motion.article>
           </AnimatePresence>
 
-          {/* Navigation Controls & Pagination Indicators */}
           <div className="single-carousel-controls">
             <button
               type="button"
               className="apple-circle-btn"
               onClick={() => goTo(activeIndex - 1, -1)}
               aria-label="Previous capability"
-              title="Previous capability"
             >
               <ChevronLeft size={16} />
             </button>
 
-            <div className="single-carousel-dots" aria-label="Capability pagination">
+            <div className="single-carousel-dots">
               {CAPABILITY_CARDS.map((card, idx) => (
                 <button
                   key={card.id}
                   type="button"
-                  aria-label={card.eyebrow}
+                  aria-label={card.tabLabel}
                   className={`carousel-dot ${activeIndex === idx ? 'active' : ''}`}
                   onClick={() => goTo(idx, idx >= activeIndex ? 1 : -1)}
                 />
@@ -407,7 +260,6 @@ export const CapabilitiesCarousel: React.FC = () => {
               className="apple-circle-btn"
               onClick={() => goTo(activeIndex + 1, 1)}
               aria-label="Next capability"
-              title="Next capability"
             >
               <ChevronRight size={16} />
             </button>
@@ -416,8 +268,7 @@ export const CapabilitiesCarousel: React.FC = () => {
               type="button"
               className="apple-circle-btn"
               onClick={() => setIsAutoPlaying((v) => !v)}
-              aria-label={isAutoPlaying ? 'Pause auto-advance' : 'Resume auto-advance'}
-              title={isAutoPlaying ? 'Pause auto-advance' : 'Resume auto-advance'}
+              aria-label={isAutoPlaying ? 'Pause' : 'Play'}
             >
               {isAutoPlaying ? <Pause size={14} /> : <Play size={14} />}
             </button>

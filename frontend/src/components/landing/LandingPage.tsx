@@ -5,7 +5,6 @@ import {
   ArrowRight,
   BookOpen,
   Bot,
-  CheckCircle2,
   Cloud,
   Cpu,
   Database,
@@ -45,71 +44,47 @@ const NAV_ITEMS = [
   { id: 'intelligence', label: 'AI Intelligence' },
 ];
 
-const PROBLEM_POINTS = [
-  'Infrastructure distributed across multiple environments',
-  'Monitoring tools operating independently',
-  'Limited visibility across virtual machines and containers',
-  'Manual troubleshooting',
-  'Repetitive infrastructure operations',
-  'Difficulty correlating infrastructure metrics',
-];
-
-const ORBITAL_INTEGRATIONS = [
-  { label: 'Linux', posClass: 'orb-n1', icon: Server },
-  { label: 'Proxmox VE', posClass: 'orb-n2', icon: Cpu },
-  { label: 'Docker', posClass: 'orb-n3', icon: Layers },
-  { label: 'AWS EC2', posClass: 'orb-n4', icon: Cloud },
-  { label: 'Prometheus', posClass: 'orb-n5', icon: Activity },
-  { label: 'Ansible', posClass: 'orb-n6', icon: Terminal },
-  { label: 'PostgreSQL', posClass: 'orb-n7', icon: Database },
-  { label: 'Node Exporter', posClass: 'orb-n8', icon: ShieldCheck },
+const ORBITAL_MEDALLIONS = [
+  { label: 'Linux', posClass: 'orb-w1', icon: Server },
+  { label: 'Proxmox VE', posClass: 'orb-w2', icon: Cpu },
+  { label: 'Docker', posClass: 'orb-w3', icon: Layers },
+  { label: 'AWS EC2', posClass: 'orb-w4', icon: Cloud },
+  { label: 'Prometheus', posClass: 'orb-w5', icon: Activity },
+  { label: 'Ansible', posClass: 'orb-w6', icon: Terminal },
+  { label: 'PostgreSQL', posClass: 'orb-w7', icon: Database },
+  { label: 'Node Exporter', posClass: 'orb-w8', icon: ShieldCheck },
 ];
 
 const WORKFLOW_STAGES = [
   {
     num: '01',
     title: 'Connect',
-    description:
-      'Connect Linux servers, Proxmox environments, Docker infrastructure, and AWS EC2.',
-    tech: ['Linux', 'Proxmox VE API', 'Docker', 'AWS EC2'],
+    summary: 'Linux, Proxmox VMs, Docker & AWS EC2.',
     accent: '#22c55e',
-    visualTag: 'Unified Hybrid Inventory',
   },
   {
     num: '02',
     title: 'Observe',
-    description:
-      'Collect telemetry using Prometheus, Node Exporter, cAdvisor, and infrastructure APIs.',
-    tech: ['Prometheus', 'Node Exporter', 'cAdvisor', 'Infrastructure APIs'],
+    summary: 'Prometheus, Node Exporter & cAdvisor.',
     accent: '#38bdf8',
-    visualTag: '15s Metrics + 30s Snapshots',
   },
   {
     num: '03',
     title: 'Understand',
-    description:
-      'Use AI troubleshooting, anomaly detection, and configurable threshold rules to identify issues.',
-    tech: ['AI Copilot', 'Isolation Forest', 'Threshold Rules'],
+    summary: 'Isolation Forest, rules & AI Copilot.',
     accent: '#a78bfa',
-    visualTag: 'Signal Correlation',
   },
   {
     num: '04',
     title: 'Act',
-    description:
-      'Review recommendations, approve operations, and execute Ansible automation playbooks.',
-    tech: ['Operator Approval', 'RBAC Gate', 'Ansible Runner'],
+    summary: 'Operator-approved Ansible playbooks.',
     accent: '#f59e0b',
-    visualTag: 'Human-in-the-Loop Execution',
   },
   {
     num: '05',
     title: 'Improve',
-    description:
-      'Monitor execution results, track incidents, and maintain infrastructure visibility.',
-    tech: ['Incident Lifecycle', 'Audit Trail', 'PostgreSQL 16'],
+    summary: 'Track results, incidents & audit logs.',
     accent: '#10b981',
-    visualTag: 'Continuous Visibility',
   },
 ];
 
@@ -125,7 +100,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [scrolled, setScrolled] = useState(false);
   const [activeNav, setActiveNav] = useState('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [unifiedMode, setUnifiedMode] = useState(true);
   const [heroAiInput, setHeroAiInput] = useState('');
   const [externalAiPrompt, setExternalAiPrompt] = useState<{ text: string; seq: number } | null>(
     null
@@ -133,12 +107,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   const prefersReducedMotion = useReducedMotion();
   const { scrollY } = useScroll();
-  const heroParallaxY = useTransform(scrollY, [0, 600], [0, prefersReducedMotion ? 0 : 26]);
+  const heroParallaxY = useTransform(scrollY, [0, 600], [0, prefersReducedMotion ? 0 : 20]);
 
   useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 24);
-    };
+    const onScroll = () => setScrolled(window.scrollY > 24);
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener('scroll', onScroll);
@@ -149,9 +121,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setActiveNav(entry.target.id);
-          }
+          if (entry.isIntersecting) setActiveNav(entry.target.id);
         });
       },
       { rootMargin: '-35% 0px -50% 0px', threshold: 0.01 }
@@ -168,9 +138,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const scrollToSection = (id: string) => {
     setMobileMenuOpen(false);
     const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
-    }
+    if (el) el.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   };
 
   const handleHeroAskAi = (e: React.FormEvent) => {
@@ -259,7 +227,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </div>
 
-        {/* Mobile Dropdown Drawer */}
         {mobileMenuOpen && (
           <div className="opsp-mobile-drawer">
             {NAV_ITEMS.map((item) => (
@@ -282,50 +249,47 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </header>
 
       <main>
-        {/* 01. Hero Section — Grafana Atmospheric Glow + PBR 3D Hardware + Ask AI Prompt */}
+        {/* 01. Centered Grafana-Style Hero + Ask AI Bar + PBR 3D Showcase */}
         <section id="overview" className="opsp-hero opsp-hero-atmosphere">
-          <div className="opsp-container opsp-hero-grid">
+          <div className="opsp-container grafana-hero-center">
             <motion.div
-              className="opsp-hero-copy"
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 22 }}
+              className="grafana-hero-copy"
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             >
-              <span className="opsp-eyebrow">HYBRID INFRASTRUCTURE CONTROL PLANE</span>
               <h1 className="opsp-hero-title">
                 Your Entire Infrastructure. <span>One Intelligent Control Plane.</span>
               </h1>
-              <p className="opsp-hero-desc">
-                Monitor, understand, and manage your hybrid infrastructure through one unified
-                platform. OpsPilot brings Linux servers, Proxmox virtual machines, Docker
-                containers, and AWS EC2 into a single intelligent workspace.
+              <p className="opsp-hero-desc centered">
+                Unify Linux servers, Proxmox virtual machines, Docker containers, and AWS EC2 in
+                one intelligent workspace.
               </p>
 
-              <div className="opsp-hero-actions">
+              <div className="opsp-hero-actions centered">
                 <button
                   type="button"
                   className="apple-pill-cta apple-pill-lg"
-                  onClick={() => scrollToSection('workflow')}
+                  onClick={() => (currentUser ? onEnterConsole() : onNavigateRegister())}
                 >
-                  Explore OpsPilot <ArrowRight size={15} />
+                  {currentUser ? 'Open Control Plane' : 'Try for Free'} <ArrowRight size={15} />
                 </button>
                 <button
                   type="button"
                   className="apple-pill-secondary apple-pill-lg"
-                  onClick={() => (currentUser ? onEnterConsole() : onNavigateRegister())}
+                  onClick={() => scrollToSection('workflow')}
                 >
-                  {currentUser ? 'Open Control Plane' : 'Try for Free'}
+                  Explore OpsPilot
                 </button>
               </div>
 
-              {/* Grafana-Style Ask OpsPilot AI Command Bar */}
-              <form className="hero-ask-ai-bar" onSubmit={handleHeroAskAi}>
+              <form className="hero-ask-ai-bar centered" onSubmit={handleHeroAskAi}>
                 <Sparkles size={15} className="hero-ask-icon" />
                 <input
                   type="text"
                   value={heroAiInput}
                   onChange={(e) => setHeroAiInput(e.target.value)}
-                  placeholder="Ask OpsPilot AI (e.g. How do Proxmox VMs & Ansible gates work?)"
+                  placeholder="Ask OpsPilot AI (e.g. How are Proxmox VMs & Ansible gates connected?)"
                   aria-label="Ask OpsPilot AI"
                 />
                 <button type="submit" className="hero-ask-btn">
@@ -335,189 +299,84 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </form>
             </motion.div>
 
-            <motion.div className="opsp-hero-visual" style={{ y: heroParallaxY }}>
+            <motion.div className="grafana-hero-stage" style={{ y: heroParallaxY }}>
               <HeroConstellation3D theme={theme} />
             </motion.div>
           </div>
         </section>
 
-        {/* 02. The Problem — Grafana-Style Concentric Orbital Convergence ("Bring everything together") */}
+        {/* 02. Full-Width Grafana Orbital Section ("Plug in, not siloed") */}
         <section id="problem" className="opsp-section opsp-alt-surface">
           <div className="opsp-container">
-            <motion.div
-              className="opsp-section-header centered"
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.45 }}
-            >
-              <span className="opsp-eyebrow">PLUG IN, NOT SILOED</span>
-              <h2>Too Many Systems. Too Many Interfaces. One Growing Challenge.</h2>
-            </motion.div>
+            <div className="wide-orbital-canvas">
+              <div className="wide-orbital-ring r1" />
+              <div className="wide-orbital-ring r2" />
+              <div className="wide-orbital-ring r3" />
 
-            <div className="problem-split-grid">
-              <ul className="problem-list">
-                {PROBLEM_POINTS.map((point) => (
-                  <li key={point}>
-                    <span className="problem-dot" />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="problem-interactive-box">
-                <div className="problem-box-head">
-                  <strong>
-                    {unifiedMode
-                      ? 'All Environments Connected to OpsPilot'
-                      : 'Fragmented Tools & Blind Spots'}
-                  </strong>
-                  <button
-                    type="button"
-                    className="apple-pill-secondary"
-                    onClick={() => setUnifiedMode((v) => !v)}
-                  >
-                    {unifiedMode ? 'View Siloed State' : 'Bring everything together'}
-                  </button>
-                </div>
-
-                {/* Concentric Orbital Ring Diagram */}
-                <div className={`orbital-stage ${unifiedMode ? 'unified' : 'fragmented'}`}>
-                  <div className="orbital-ring ring-outer" />
-                  <div className="orbital-ring ring-mid" />
-                  <div className="orbital-ring ring-inner" />
-
-                  <div className="orbital-center-hub">
-                    <Activity size={20} />
-                    <strong>OpsPilot</strong>
-                    <small>{unifiedMode ? 'Unified Control' : 'Disconnected'}</small>
+              {ORBITAL_MEDALLIONS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div key={item.label} className={`orbital-medallion wide-orb ${item.posClass}`}>
+                    <Icon size={14} />
+                    <span>{item.label}</span>
                   </div>
+                );
+              })}
 
-                  {ORBITAL_INTEGRATIONS.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <div key={item.label} className={`orbital-medallion ${item.posClass}`}>
-                        <Icon size={14} />
-                        <span>{item.label}</span>
-                      </div>
-                    );
-                  })}
-                </div>
+              <div className="wide-orbital-center-copy">
+                <span className="opsp-eyebrow">PLUG IN, NOT SILOED</span>
+                <h2>Too Many Systems. One Unified Plane.</h2>
+                <p>
+                  Stop juggling disconnected dashboards across VMs, containers, bare-metal Linux,
+                  and cloud instances. Bring everything together in OpsPilot.
+                </p>
+                <button
+                  type="button"
+                  className="apple-text-link"
+                  onClick={() => scrollToSection('workflow')}
+                >
+                  See how it works <ArrowRight size={14} />
+                </button>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 03. How OpsPilot Works — High-Contrast Obsidian Contrast Band */}
+        {/* 03. High-Contrast Obsidian Workflow Strip ("From Infrastructure to Action") */}
         <section id="workflow" className="opsp-section opsp-obsidian-band">
           <div className="opsp-container">
-            <motion.div
-              className="opsp-section-header centered"
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.45 }}
-            >
+            <div className="opsp-section-header centered">
               <span className="opsp-eyebrow">HOW OPSPILOT WORKS</span>
               <h2>From Infrastructure to Intelligence to Action.</h2>
-              <p className="opsp-lead-muted">
-                Five clear operational stages carry raw infrastructure state safely to verified
-                execution.
-              </p>
-            </motion.div>
+            </div>
 
-            <div className="workflow-timeline">
-              {WORKFLOW_STAGES.map((stage, idx) => (
-                <React.Fragment key={stage.num}>
-                  <motion.div
-                    className="workflow-stage-card obsidian-card"
-                    initial={prefersReducedMotion ? false : { opacity: 0, y: 22 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.25 }}
-                    transition={{ duration: 0.42, delay: idx * 0.05 }}
-                  >
-                    <div className="wf-stage-left">
-                      <span className="wf-stage-num" style={{ color: stage.accent }}>
-                        {stage.num} — {stage.title.toUpperCase()}
-                      </span>
-                      <h3>{stage.title}</h3>
-                      <p>{stage.description}</p>
-                      <div className="cap-pill-list">
-                        {stage.tech.map((t) => (
-                          <span key={t} className="spec-pill obsidian-pill">
-                            {t}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="wf-stage-visual obsidian-subvisual">
-                      <div
-                        className="wf-visual-badge"
-                        style={{ borderColor: stage.accent, color: stage.accent }}
-                      >
-                        <CheckCircle2 size={14} />
-                        <span>{stage.visualTag}</span>
-                      </div>
-                      <div className="wf-visual-bars" aria-hidden="true">
-                        <span style={{ backgroundColor: stage.accent, opacity: 0.9 }} />
-                        <span style={{ backgroundColor: stage.accent, opacity: 0.55 }} />
-                        <span style={{ backgroundColor: stage.accent, opacity: 0.3 }} />
-                      </div>
-                    </div>
-                  </motion.div>
-
-                  {idx < WORKFLOW_STAGES.length - 1 && (
-                    <div className="wf-stage-connector" aria-hidden="true">
-                      <span
-                        className="wf-connector-dot"
-                        style={{ backgroundColor: stage.accent }}
-                      />
-                    </div>
-                  )}
-                </React.Fragment>
+            <div className="clean-workflow-strip">
+              {WORKFLOW_STAGES.map((stage) => (
+                <div key={stage.num} className="clean-wf-card">
+                  <span className="wf-stage-num" style={{ color: stage.accent }}>
+                    {stage.num}
+                  </span>
+                  <h3>{stage.title}</h3>
+                  <p>{stage.summary}</p>
+                </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* 04. Infrastructure Capabilities — Enlarged Single-Card Tabbed Showcase */}
+        {/* 04. Single Enlarged Card Capabilities Showcase */}
         <CapabilitiesCarousel />
 
-        {/* 05. Intelligence Layer (with NLP Bot), 06. Architecture, 07. Controlled Automation */}
+        {/* 05. Ask OpsPilot AI + 06. Architecture + 07. Controlled Automation */}
         <IntelligenceAutomationSections
           externalPrompt={externalAiPrompt}
           onNavigateSection={scrollToSection}
         />
 
-        {/* 08. Final Section — Get Started */}
-        <section id="get-started" className="opsp-section opsp-alt-surface">
+        {/* 08. Final CTA — Clean Open Canvas */}
+        <section id="get-started" className="opsp-section">
           <div className="opsp-container">
-            <motion.div
-              className="closing-stage-card opsp-closing-atmosphere"
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 22 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.45 }}
-            >
-              <div className="closing-converge-visual" aria-hidden="true">
-                <div className="closing-ring">
-                  <Server size={15} />
-                </div>
-                <div className="closing-ring">
-                  <Cpu size={15} />
-                </div>
-                <div className="closing-hub">
-                  <Activity size={20} />
-                </div>
-                <div className="closing-ring">
-                  <Layers size={15} />
-                </div>
-                <div className="closing-ring">
-                  <Cloud size={15} />
-                </div>
-              </div>
-
+            <div className="closing-stage-card opsp-closing-atmosphere">
               <span className="opsp-eyebrow">GET STARTED</span>
               <h2>Take Control of Your Infrastructure.</h2>
               <p className="opsp-lead-muted">
@@ -541,12 +400,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   Explore the Platform
                 </button>
               </div>
-            </motion.div>
+            </div>
           </div>
         </section>
       </main>
 
-      {/* Clean Minimal Footer with Working Links Only */}
+      {/* Clean Minimal Footer */}
       <footer className="apple-footer">
         <div className="opsp-container apple-footer-inner">
           <div className="footer-brand-col">
@@ -574,7 +433,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <ExternalLink size={13} /> GitHub
             </a>
             <button type="button" onClick={() => scrollToSection('intelligence')}>
-              <Bot size={13} /> AI Copilot
+              <Bot size={13} /> Ask AI
             </button>
             <button type="button" onClick={() => scrollToSection('get-started')}>
               <Terminal size={13} /> Contact
