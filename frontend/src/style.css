@@ -6524,7 +6524,10 @@ code {
 }
 
 .auth-logo-mark {
+  width: auto !important;
+  height: auto !important;
   background: transparent !important;
+  flex-shrink: 0;
 }
 
 .opsp-logo-lockup {
@@ -6532,23 +6535,19 @@ code {
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 9px;
   line-height: 1;
 }
 
-.opsp-logo-emblem {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.opsp-logo-img {
-  width: 100%;
-  height: 100%;
+.opsp-logo-img,
+.opsp-logo-wide {
+  width: auto;
+  height: auto;
   object-fit: contain;
   display: block;
+}
+
+[data-theme="dark"] .opsp-logo-wide {
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.55));
 }
 
 .opsp-logo-wordmark {

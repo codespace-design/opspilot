@@ -39,7 +39,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header className="ide-titlebar">
       <div className="ide-titlebar-left">
         <button className="ide-logo ide-logo-btn" onClick={onGoHome} title="Go to Landing Page">
-          <OpsPilotLogo size={26} showText className="ide-stacked-brand" />
+          <OpsPilotLogo size={22} className="ide-stacked-brand" />
         </button>
         <div className="ide-menubar">
           <button className="ide-menu-btn" onClick={onGoHome} title="Back to Landing Page">

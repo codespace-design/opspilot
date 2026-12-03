@@ -90,7 +90,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       <header className="apple-subnav">
         <div className="apple-subnav-inner">
           <button className="apple-brand" onClick={onBackHome}>
-            <OpsPilotLogo size={34} showText />
+            <OpsPilotLogo size={32} />
           </button>
 
           <div className="apple-nav-actions">
@@ -109,7 +109,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         <div className="auth-card">
           <div className="auth-card-head">
             <div className="auth-logo-mark">
-              <OpsPilotLogo size={42} showText={false} />
+              <OpsPilotLogo size={26} />
             </div>
             <div>
               <h1>{mode === 'register' ? 'Create OpsPilot Account' : 'Sign In to OpsPilot'}</h1>
