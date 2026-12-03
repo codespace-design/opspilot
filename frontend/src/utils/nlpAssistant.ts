@@ -1,11 +1,33 @@
+export interface NlpLinkChip {
+  label: string;
+  sectionId: string;
+}
+
+export interface NlpBulletItem {
+  lead: string;
+  text: string;
+}
+
+export interface NlpTable {
+  headers: [string, string];
+  rows: Array<[string, string]>;
+}
+
 export interface NlpResponse {
   intent: string;
   confidence: 'High' | 'Medium' | 'General';
   entities: string[];
-  answer: string;
+  title: string;
+  intro: string;
+  linkChip?: NlpLinkChip;
+  bullets: NlpBulletItem[];
+  table?: NlpTable;
+  closingNote: string;
   targetSection?: string;
   targetLabel?: string;
   suggestedFollowups: string[];
+  /** Compact plain answer for narrow cards */
+  answer: string;
 }
 
 interface IntentRule {
@@ -14,9 +36,12 @@ interface IntentRule {
   keywords: string[];
   synonyms: Record<string, string[]>;
   entities: string[];
-  targetSection: string;
-  targetLabel: string;
-  answer: string;
+  title: string;
+  intro: string;
+  linkChip: NlpLinkChip;
+  bullets: NlpBulletItem[];
+  table?: NlpTable;
+  closingNote: string;
   followups: string[];
 }
 
@@ -57,6 +82,54 @@ const STOP_WORDS = new Set([
 
 const INTENT_RULES: IntentRule[] = [
   {
+    id: 'what_is_opspilot',
+    label: 'OpsPilot Platform Overview',
+    keywords: ['opspilot', 'overview', 'platform', 'purpose', 'grafana', 'control', 'plane', 'hybrid', 'unify'],
+    synonyms: {
+      summary: ['overview', 'opspilot'],
+      tool: ['platform', 'opspilot'],
+      difference: ['grafana', 'opspilot'],
+    },
+    entities: ['Hybrid Control Plane', 'Prometheus Telemetry', 'Ansible Automation'],
+    title: 'What is OpsPilot?',
+    intro:
+      'OpsPilot is a unified hybrid infrastructure control plane for discovering, monitoring, diagnosing, and safely automating compute environments from one workspace.',
+    linkChip: { label: 'About Architecture', sectionId: 'architecture' },
+    bullets: [
+      {
+        lead: 'Unified Inventory',
+        text: 'Tracks bare-metal Linux servers, Proxmox VMs, Docker containers, and AWS EC2 instances in one catalog.',
+      },
+      {
+        lead: 'Real-Time Telemetry',
+        text: 'Scrapes Node Exporter and cAdvisor via Prometheus while saving periodic snapshots in PostgreSQL 16.',
+      },
+      {
+        lead: 'Anomaly & Alert Intelligence',
+        text: 'Combines configurable threshold rules with Scikit-learn Isolation Forest outlier detection.',
+      },
+      {
+        lead: 'Approval-Gated Ansible',
+        text: 'Requires RBAC-verified operator approval before executing remediation playbooks.',
+      },
+    ],
+    table: {
+      headers: ['Layer', 'Primary Stack'],
+      rows: [
+        ['Control Plane', 'React, TypeScript, Django REST, JWT & RBAC'],
+        ['Telemetry Pipeline', 'Prometheus, Node Exporter, cAdvisor, PostgreSQL 16, Celery'],
+        ['Execution Plane', 'Linux, Proxmox VE, Docker, AWS EC2, Ansible'],
+      ],
+    },
+    closingNote:
+      'In short, OpsPilot connects hybrid observability directly to safe, human-approved operational action.',
+    followups: [
+      'How does Proxmox VM monitoring work?',
+      'Does AI execute Ansible automatically?',
+      'How does Isolation Forest detect anomalies?',
+    ],
+  },
+  {
     id: 'anomaly',
     label: 'Anomaly Detection (Isolation Forest)',
     keywords: ['anomaly', 'anomalies', 'isolation', 'forest', 'sklearn', 'scikit', 'outlier', 'unusual', 'spike'],
@@ -65,14 +138,30 @@ const INTENT_RULES: IntentRule[] = [
       deviation: ['anomaly', 'outlier'],
       ml: ['scikit', 'isolation', 'forest'],
     },
-    entities: ['Scikit-learn', 'Isolation Forest', 'PostgreSQL 16 Snapshots'],
-    targetSection: 'intelligence',
-    targetLabel: 'View Intelligence Layer',
-    answer:
-      'OpsPilot runs Scikit-learn Isolation Forest against periodic infrastructure snapshots stored in PostgreSQL 16 to flag unusual host and container patterns beyond static thresholds. This NLP prompt previews how you will query the full AI core coming in the next phase.',
+    entities: ['Scikit-learn', 'Isolation Forest', 'PostgreSQL 16'],
+    title: 'How Isolation Forest Anomaly Detection Works',
+    intro:
+      'OpsPilot applies Scikit-learn Isolation Forest on periodic infrastructure metric snapshots stored in PostgreSQL 16 to flag unusual host and container patterns beyond static thresholds.',
+    linkChip: { label: 'Intelligence Showcase', sectionId: 'intelligence' },
+    bullets: [
+      {
+        lead: 'Snapshot History',
+        text: 'Celery Beat persists multi-dimensional telemetry snapshots cleanly into PostgreSQL 16.',
+      },
+      {
+        lead: 'Unsupervised Outlier Scoring',
+        text: 'Isolation Forest isolates unusual CPU, memory, or workload shifts without needing hand-tuned static limits for every single pattern.',
+      },
+      {
+        lead: 'Incident Context',
+        text: 'Anomalies enrich active incidents alongside AI Copilot diagnostics for operator review.',
+      },
+    ],
+    closingNote:
+      'This client-side NLP preview answers documentation queries today; the full telemetry-connected AI engine arrives next phase.',
     followups: [
-      'How do threshold alerts differ from anomaly detection?',
-      'Where are telemetry snapshots stored?',
+      'What happens after an alert fires?',
+      'Where are telemetry metrics stored?',
     ],
   },
   {
@@ -85,14 +174,38 @@ const INTENT_RULES: IntentRule[] = [
       permission: ['approve', 'rbac'],
       shell: ['playbook', 'ansible'],
     },
-    entities: ['Ansible', 'RBAC Approval Gate', 'AuditLog'],
-    targetSection: 'automation',
-    targetLabel: 'Inspect Approval Workflow',
-    answer:
-      'AI never executes privileged operations autonomously. OpsPilot drafts recommendations for operator review; an authorized Operator or Admin must approve the predefined Ansible playbook before execution runs and records stdout, stderr, and audit history.',
+    entities: ['Ansible Runner', 'RBAC Approval Gate', 'AuditLog'],
+    title: 'Approval-Gated Ansible Automation',
+    intro:
+      'OpsPilot never lets AI execute privileged operations blindly. Every remediation workflow passes explicit human operator review and role-based authorization.',
+    linkChip: { label: 'Automation Workbench', sectionId: 'automation' },
+    bullets: [
+      {
+        lead: 'Human Review First',
+        text: 'AI surfaces a diagnostic brief and suggested playbook, paused safely for operator inspection.',
+      },
+      {
+        lead: 'Role-Based Access Control',
+        text: 'Only authenticated Admin or Operator roles can approve and trigger predefined playbooks.',
+      },
+      {
+        lead: 'Full Execution Auditability',
+        text: 'Tracks task status along with recorded stdout, stderr, timestamps, and approving user identity.',
+      },
+    ],
+    table: {
+      headers: ['Step', 'Responsibility'],
+      rows: [
+        ['1. Recommend', 'AI Copilot & Alert rules surface remediation candidate'],
+        ['2. Approve', 'Operator verifies host target & unlocks Ansible gate'],
+        ['3. Execute & Audit', 'Ansible runs scoped playbook and saves immutable logs'],
+      ],
+    },
+    closingNote:
+      'Human-in-the-loop control prevents unreviewed changes against production Linux hosts or VMs.',
     followups: [
-      'What roles exist in RBAC?',
-      'Show the 4-layer architecture',
+      'What is OpsPilot?',
+      'Show the 4 architecture layers',
     ],
   },
   {
@@ -104,13 +217,29 @@ const INTENT_RULES: IntentRule[] = [
       virtualization: ['proxmox', 'hypervisor'],
     },
     entities: ['Proxmox VE API', 'Django Integration', 'Guest VMs'],
-    targetSection: 'capabilities',
-    targetLabel: 'See Proxmox Capability',
-    answer:
-      'OpsPilot connects to Proxmox VE via its API integrated with Django to discover hosts and guest VMs, track VM state, monitor allocated compute resources, and map clear host-to-VM relationships in one inventory.',
+    title: 'Proxmox VE & Virtual Machine Visibility',
+    intro:
+      'OpsPilot integrates directly with the Proxmox VE API through Django so physical hypervisors and their guest VMs stay synchronized in one inventory.',
+    linkChip: { label: 'Capabilities', sectionId: 'capabilities' },
+    bullets: [
+      {
+        lead: 'VM Discovery & State',
+        text: 'Enumerates guest VMs (`PROXMOX_VM`) and tracks online/warning/offline health states.',
+      },
+      {
+        lead: 'Host-to-VM Relationships',
+        text: 'Maps virtual machines cleanly back to their backing hypervisor and allocated compute resources.',
+      },
+      {
+        lead: 'Unified Console Access',
+        text: 'Inspect VM behavior right beside bare-metal Linux servers, Docker containers, and AWS EC2.',
+      },
+    ],
+    closingNote:
+      'Proxmox integrates via Proxmox VE API + Django rather than requiring Node Exporter inside every hypervisor step.',
     followups: [
-      'How are Linux and Docker collected?',
-      'How does AWS EC2 connect?',
+      'How are Docker containers monitored?',
+      'How does AWS EC2 integrate?',
     ],
   },
   {
@@ -122,13 +251,25 @@ const INTENT_RULES: IntentRule[] = [
       image: ['docker', 'container'],
     },
     entities: ['Docker', 'cAdvisor', 'Prometheus'],
-    targetSection: 'capabilities',
-    targetLabel: 'See Docker Capability',
-    answer:
-      'Container infrastructure is monitored through cAdvisor feeding per-container CPU utilization, memory consumption, health status, and workload visibility directly into Prometheus scrapes.',
+    title: 'Container Monitoring via cAdvisor',
+    intro:
+      'OpsPilot monitors Docker workloads by pairing cAdvisor per-container telemetry with Prometheus scrapes.',
+    linkChip: { label: 'Capabilities', sectionId: 'capabilities' },
+    bullets: [
+      {
+        lead: 'Container Discovery',
+        text: 'Catalogs active microservice containers (`DOCKER_CONTAINER`) across your Docker host.',
+      },
+      {
+        lead: 'Resource Utilization',
+        text: 'Tracks CPU and working-set memory consumption, container health, and network I/O streams.',
+      },
+    ],
+    closingNote:
+      'All container metrics correlate cleanly inside Prometheus alongside host telemetry.',
     followups: [
-      'What about bare-metal Linux servers?',
-      'How fast are metrics collected?',
+      'How does Linux monitoring work?',
+      'What does Prometheus collect?',
     ],
   },
   {
@@ -141,13 +282,25 @@ const INTENT_RULES: IntentRule[] = [
       hardware: ['physical', 'linux'],
     },
     entities: ['Linux', 'Node Exporter', 'Prometheus'],
-    targetSection: 'capabilities',
-    targetLabel: 'See Linux Capability',
-    answer:
-      'Physical and virtual Linux servers expose host telemetry via Node Exporter to Prometheus, giving OpsPilot continuous CPU, memory, disk, network utilization, and server health monitoring.',
+    title: 'Linux Server Monitoring & Telemetry',
+    intro:
+      'Physical and virtual Linux servers stream host-level CPU, memory, disk, and network utilization directly into Prometheus via Node Exporter.',
+    linkChip: { label: 'Capabilities', sectionId: 'capabilities' },
+    bullets: [
+      {
+        lead: 'Host Inventory (`LINUX_SERVER`)',
+        text: 'Stores hostname, IP, SSH port, region/DC, and compute hardware specs in PostgreSQL.',
+      },
+      {
+        lead: 'Real-Time Health & Alerting',
+        text: 'Threshold rules continuously evaluate incoming metrics to flag degraded nodes promptly.',
+      },
+    ],
+    closingNote:
+      'Pairs seamlessly with approval-gated Ansible playbooks over SSH when remediation is needed.',
     followups: [
-      'How does Proxmox VM discovery work?',
-      'How do alerts trigger?',
+      'How does Ansible execute safely?',
+      'How are Proxmox VMs tracked?',
     ],
   },
   {
@@ -159,13 +312,25 @@ const INTENT_RULES: IntentRule[] = [
       public: ['cloud', 'aws'],
     },
     entities: ['AWS', 'EC2', 'Boto3'],
-    targetSection: 'capabilities',
-    targetLabel: 'See AWS EC2 Capability',
-    answer:
-      'OpsPilot integrates AWS EC2 compute instances through Boto3 so you can discover cloud instances, inspect instance state and metadata, and manage cloud resources alongside on-prem infrastructure.',
+    title: 'AWS EC2 Hybrid Cloud Integration',
+    intro:
+      'OpsPilot connects to AWS EC2 through Boto3 so cloud instances appear right beside on-prem Linux servers, Proxmox VMs, and Docker containers.',
+    linkChip: { label: 'Capabilities', sectionId: 'capabilities' },
+    bullets: [
+      {
+        lead: 'Instance Discovery & State',
+        text: 'Fetches active EC2 instances, regions, public/private IPs, and runtime states via Boto3.',
+      },
+      {
+        lead: 'Unified Control Plane',
+        text: 'Avoid switching between AWS consoles and local tools for cross-environment operations.',
+      },
+    ],
+    closingNote:
+      'All cloud resource metadata lives inside the same unified inventory model.',
     followups: [
-      'Explain the 4 architecture layers',
-      'Try OpsPilot for Free',
+      'What is OpsPilot?',
+      'Show the 4 architecture layers',
     ],
   },
   {
@@ -178,13 +343,29 @@ const INTENT_RULES: IntentRule[] = [
       database: ['postgres', 'snapshot'],
     },
     entities: ['Prometheus', 'Celery Beat', 'Redis', 'PostgreSQL 16'],
-    targetSection: 'workflow',
-    targetLabel: 'Explore Workflow',
-    answer:
-      'Node Exporter and cAdvisor metrics are scraped by Prometheus while Celery Beat schedules periodic snapshots into PostgreSQL 16 backed by Redis. Configurable threshold rules evaluate incoming values to open, acknowledge, and resolve incidents.',
+    title: 'Telemetry & Threshold Alert Pipeline',
+    intro:
+      'OpsPilot combines real-time Prometheus scraping with periodic Celery Beat snapshot persistence in PostgreSQL 16.',
+    linkChip: { label: 'Architecture', sectionId: 'architecture' },
+    bullets: [
+      {
+        lead: 'Prometheus + Exporters',
+        text: 'Collects Node Exporter (:9100) and cAdvisor (:8080) time-series streams continuously.',
+      },
+      {
+        lead: 'Celery + Redis Scheduling',
+        text: 'Periodically captures resource snapshots and evaluates configured threshold alert rules.',
+      },
+      {
+        lead: 'Incident Lifecycle',
+        text: 'Manages incident progression cleanly through ACTIVE, ACKNOWLEDGED, and RESOLVED states.',
+      },
+    ],
+    closingNote:
+      'Retained snapshots also feed Scikit-learn Isolation Forest anomaly checks.',
     followups: [
-      'How does Isolation Forest help alerts?',
-      'What happens when an incident opens?',
+      'How does Isolation Forest work?',
+      'Does AI auto-execute fixes?',
     ],
   },
   {
@@ -196,42 +377,70 @@ const INTENT_RULES: IntentRule[] = [
       frontend: ['react', 'control'],
       security: ['jwt', 'rbac'],
     },
-    entities: ['React + TypeScript', 'Django REST Framework', 'JWT + RBAC'],
-    targetSection: 'architecture',
-    targetLabel: 'View Architecture Stack',
-    answer:
-      'OpsPilot separates its React/TypeScript + Django REST Control Plane (with JWT & 3-role RBAC) from its Telemetry Pipeline, Intelligence Engine, and hybrid Execution Plane across Linux, Proxmox, Docker, AWS EC2, and Ansible.',
+    entities: ['React + TypeScript', 'Django REST', 'JWT + RBAC'],
+    title: 'Four-Layer Hybrid Architecture',
+    intro:
+      'OpsPilot cleanly separates its Control Plane interface from the Telemetry Pipeline, Intelligence Engine, and hybrid Execution Plane.',
+    linkChip: { label: 'View Architecture', sectionId: 'architecture' },
+    bullets: [
+      {
+        lead: 'Control Plane',
+        text: 'React + TypeScript UI backed by Django REST Framework, JWT auth, and 3-role RBAC.',
+      },
+      {
+        lead: 'Telemetry & Intelligence',
+        text: 'Prometheus, Node Exporter, cAdvisor, PostgreSQL 16, Celery, Threshold Engine & Isolation Forest.',
+      },
+      {
+        lead: 'Execution Plane',
+        text: 'Linux, Proxmox VE, Docker, AWS EC2, and approval-gated Ansible automation.',
+      },
+    ],
+    closingNote:
+      'Distinct collector paths prevent misrepresenting API integrations as Prometheus exporters.',
     followups: [
-      'How do I sign up and test OpsPilot?',
-      'How does AI fit into the next phase?',
+      'How do I try OpsPilot for free?',
+      'What role controls Ansible execution?',
     ],
   },
   {
     id: 'ai_roadmap',
-    label: 'AI Copilot & NLP Assistant Roadmap',
+    label: 'OpsPilot NLP & Next-Phase AI',
     keywords: ['ai', 'copilot', 'nlp', 'chatbot', 'chat', 'llm', 'phase', 'diagnose', 'troubleshooting', 'assistant'],
     synonyms: {
       bot: ['chatbot', 'assistant'],
       model: ['ai', 'llm'],
       future: ['phase'],
     },
-    entities: ['NLP Query Parser', 'AI Troubleshooting Copilot (Next Phase)'],
-    targetSection: 'intelligence',
-    targetLabel: 'Explore AI Intelligence',
-    answer:
-      'Right now this lightweight client-side NLP module handles natural-language questions via keyword tokenization, synonym normalization, and entity extraction. In the next phase, the full OpsPilot Core AI engine will synthesize live Prometheus series, alerts, and logs directly.',
+    entities: ['Client-Side NLP', 'Core AI Copilot (Next Phase)'],
+    title: 'OpsPilot NLP Assistant & Core AI Roadmap',
+    intro:
+      'This interactive landing assistant uses a deterministic client-side NLP tokenizer and entity classifier right now; your core telemetry-connected AI Copilot is scheduled for the next phase.',
+    linkChip: { label: 'AI Capabilities', sectionId: 'intelligence' },
+    bullets: [
+      {
+        lead: 'Current NLP Module',
+        text: 'Tokenizes natural-language questions, expands synonyms, scores architectural intents, and links directly to relevant sections.',
+      },
+      {
+        lead: 'Next-Phase Core AI',
+        text: 'Will ingest live Prometheus metrics, alert context, and host state to provide deep contextual incident diagnosis inside the workspace.',
+      },
+    ],
+    closingNote:
+      'Zero fake telemetry or autonomous shell mutations—every recommendation remains strictly operator-reviewed.',
     followups: [
-      'How does Isolation Forest detect anomalies?',
-      'Can AI execute Ansible playbooks directly?',
+      'What is OpsPilot?',
+      'How does Ansible approval work?',
     ],
   },
 ];
 
 export const NLP_SUGGESTED_PROMPTS = [
+  'What is OpsPilot?',
   'How does OpsPilot monitor Proxmox VMs and Docker?',
-  'Does AI execute Ansible automatically without approval?',
+  'Does AI execute Ansible automatically?',
   'How does Isolation Forest anomaly detection work?',
-  'Explain the 4 architecture layers',
 ];
 
 function tokenize(input: string): string[] {
@@ -242,29 +451,30 @@ function tokenize(input: string): string[] {
     .filter((w) => w.length > 1 && !STOP_WORDS.has(w));
 }
 
-/**
- * Lightweight client-side NLP intent & entity classifier for OpsPilot's landing chatbot.
- * Core telemetry-aware LLM inference will connect in the next development phase.
- */
 export function runNlpQuery(query: string): NlpResponse {
   const raw = query.trim();
   if (!raw) {
+    const def = INTENT_RULES[0];
     return {
-      intent: 'Ask OpsPilot Assistant',
+      intent: def.label,
       confidence: 'General',
-      entities: ['Hybrid Control Plane'],
-      answer:
-        'Ask any question about Linux servers, Proxmox VMs, Docker containers, AWS EC2, Prometheus monitoring, Isolation Forest anomalies, or approval-gated Ansible automation.',
-      targetSection: 'workflow',
-      targetLabel: 'See Workflow',
-      suggestedFollowups: NLP_SUGGESTED_PROMPTS.slice(0, 2),
+      entities: def.entities,
+      title: def.title,
+      intro: def.intro,
+      linkChip: def.linkChip,
+      bullets: def.bullets,
+      table: def.table,
+      closingNote: def.closingNote,
+      targetSection: def.linkChip.sectionId,
+      targetLabel: def.linkChip.label,
+      suggestedFollowups: def.followups,
+      answer: def.intro,
     };
   }
 
   const rawTokens = tokenize(raw);
   const expandedTokens = new Set<string>(rawTokens);
 
-  // Expand domain synonyms before intent scoring
   INTENT_RULES.forEach((rule) => {
     rawTokens.forEach((tok) => {
       const mapped = rule.synonyms[tok];
@@ -274,49 +484,39 @@ export function runNlpQuery(query: string): NlpResponse {
 
   let bestRule: IntentRule | null = null;
   let bestScore = 0;
-  let matchedTerms: string[] = [];
 
   for (const rule of INTENT_RULES) {
     let score = 0;
-    const hits: string[] = [];
     for (const kw of rule.keywords) {
       if (expandedTokens.has(kw)) {
         score += rawTokens.includes(kw) ? 2 : 1.2;
-        hits.push(kw);
       } else if (raw.toLowerCase().includes(kw)) {
         score += 1;
-        hits.push(kw);
       }
     }
     if (score > bestScore) {
       bestScore = score;
       bestRule = rule;
-      matchedTerms = hits;
     }
   }
 
-  if (!bestRule || bestScore < 1.2) {
-    return {
-      intent: 'Hybrid Infrastructure Overview',
-      confidence: 'General',
-      entities: ['OpsPilot Platform', 'NLP Preview'],
-      answer:
-        'OpsPilot unifies Linux bare-metal servers, Proxmox VMs, Docker containers, and AWS EC2 with Prometheus telemetry, Scikit-learn anomaly detection, threshold alerting, and human-approved Ansible execution. Try asking specifically about Proxmox, Docker, Ansible approvals, or Architecture.',
-      targetSection: 'architecture',
-      targetLabel: 'View Architecture',
-      suggestedFollowups: NLP_SUGGESTED_PROMPTS.slice(0, 2),
-    };
-  }
-
-  const confidence: NlpResponse['confidence'] = bestScore >= 3 ? 'High' : 'Medium';
+  const resolved = bestRule && bestScore >= 1.2 ? bestRule : INTENT_RULES[0];
+  const confidence: NlpResponse['confidence'] =
+    bestScore >= 3 ? 'High' : bestScore >= 1.2 ? 'Medium' : 'General';
 
   return {
-    intent: bestRule.label,
+    intent: resolved.label,
     confidence,
-    entities: bestRule.entities.length > 0 ? bestRule.entities : matchedTerms.slice(0, 3),
-    answer: bestRule.answer,
-    targetSection: bestRule.targetSection,
-    targetLabel: bestRule.targetLabel,
-    suggestedFollowups: bestRule.followups,
+    entities: resolved.entities,
+    title: resolved.title,
+    intro: resolved.intro,
+    linkChip: resolved.linkChip,
+    bullets: resolved.bullets,
+    table: resolved.table,
+    closingNote: resolved.closingNote,
+    targetSection: resolved.linkChip.sectionId,
+    targetLabel: resolved.linkChip.label,
+    suggestedFollowups: resolved.followups,
+    answer: resolved.intro,
   };
 }

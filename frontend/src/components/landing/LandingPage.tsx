@@ -20,7 +20,7 @@ import {
 import { User } from '../../types';
 import { CapabilitiesCarousel } from './CapabilitiesCarousel';
 import { IntelligenceAutomationSections } from './IntelligenceAutomationSections';
-import { runNlpQuery } from '../../utils/nlpAssistant';
+import { GrotAskAiPanel } from './GrotAskAiPanel';
 
 interface LandingPageProps {
   theme: 'dark' | 'light';
@@ -66,7 +66,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [heroAiInput, setHeroAiInput] = useState('');
   const [footerAiInput, setFooterAiInput] = useState('');
-  const [footerAiReply, setFooterAiReply] = useState<string | null>(null);
+  const [grotSession, setGrotSession] = useState<{ text: string; seq: number } | null>(null);
   const [externalAiPrompt, setExternalAiPrompt] = useState<{ text: string; seq: number } | null>(
     null
   );
@@ -105,20 +105,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     if (el) el.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   };
 
+  const launchGrotAi = (question: string) => {
+    const clean = question.trim() || 'What is OpsPilot?';
+    const next = { text: clean, seq: Date.now() };
+    setGrotSession(next);
+    setExternalAiPrompt(next);
+    scrollToSection('overview');
+  };
+
   const handleHeroAskAi = (e: React.FormEvent) => {
     e.preventDefault();
-    const q = heroAiInput.trim() || 'How does OpsPilot monitor Proxmox VMs and Docker?';
-    setExternalAiPrompt({ text: q, seq: Date.now() });
+    const q = heroAiInput.trim() || 'What is OpsPilot?';
     setHeroAiInput('');
-    scrollToSection('intelligence');
+    launchGrotAi(q);
   };
 
   const handleFooterAskAi = (e: React.FormEvent) => {
     e.preventDefault();
-    const q = footerAiInput.trim();
-    if (!q) return;
-    const res = runNlpQuery(q);
-    setFooterAiReply(res.answer);
+    const q = footerAiInput.trim() || 'What is OpsPilot?';
+    setFooterAiInput('');
+    launchGrotAi(q);
   };
 
   return (
@@ -221,66 +227,79 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </header>
 
       <main>
-        {/* 01. Pure Grafana-Style Hero (Panoramic Pastel Wash, Bold Copy, Dual CTAs, Ask AI Bar — NO 3D Server Setup) */}
+        {/* 01. Pure Grafana-Style Hero OR Active Grot Ask-AI Conversation */}
         <section id="overview" className="gf-hero-band">
           <div className="opsp-container gf-hero-inner">
-            <motion.div
-              className="gf-hero-stack"
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <h1 className="gf-hero-h1">
-                Your Entire Infrastructure. One Intelligent Control Plane.
-              </h1>
-              <p className="gf-hero-sub">
-                Full-stack hybrid control across Linux servers, Proxmox VMs, Docker containers,
-                and AWS EC2
-              </p>
+            {grotSession ? (
+              <GrotAskAiPanel
+                queryText={grotSession.text}
+                querySeq={grotSession.seq}
+                onClose={() => setGrotSession(null)}
+                onAskNew={launchGrotAi}
+                onNavigateSection={(secId) => {
+                  setGrotSession(null);
+                  window.setTimeout(() => scrollToSection(secId), 60);
+                }}
+              />
+            ) : (
+              <motion.div
+                className="gf-hero-stack"
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <h1 className="gf-hero-h1">
+                  Your Entire Infrastructure. One Intelligent Control Plane.
+                </h1>
+                <p className="gf-hero-sub">
+                  Full-stack hybrid control across Linux servers, Proxmox VMs, Docker containers,
+                  and AWS EC2
+                </p>
 
-              <div className="gf-hero-cta-row">
-                <button
-                  type="button"
-                  className="gf-btn-primary"
-                  onClick={() => (currentUser ? onEnterConsole() : onNavigateRegister())}
-                >
-                  {currentUser ? 'Open Control Plane' : 'Try for Free'}
-                </button>
-                <button
-                  type="button"
-                  className="gf-btn-secondary"
-                  onClick={() => scrollToSection('intelligence')}
-                >
-                  Explore OpsPilot
-                </button>
-              </div>
+                <div className="gf-hero-cta-row">
+                  <button
+                    type="button"
+                    className="gf-btn-primary"
+                    onClick={() => (currentUser ? onEnterConsole() : onNavigateRegister())}
+                  >
+                    {currentUser ? 'Open Control Plane' : 'Try for Free'}
+                  </button>
+                  <button
+                    type="button"
+                    className="gf-btn-secondary"
+                    onClick={() => scrollToSection('intelligence')}
+                  >
+                    Explore OpsPilot
+                  </button>
+                </div>
 
-              <form className="gf-ask-ai-pill" onSubmit={handleHeroAskAi}>
-                <span className="gf-ask-label">
-                  <Sparkles size={14} /> Ask AI
-                </span>
-                <input
-                  type="text"
-                  value={heroAiInput}
-                  onChange={(e) => setHeroAiInput(e.target.value)}
-                  placeholder="How do I monitor Proxmox VMs, Docker, and Ansible playbooks?"
-                  aria-label="Ask OpsPilot AI"
-                />
-                <button type="submit" className="gf-ask-submit" aria-label="Submit question">
-                  <ArrowRight size={14} />
-                </button>
-              </form>
+                <form className="gf-ask-ai-pill" onSubmit={handleHeroAskAi}>
+                  <span className="gf-ask-label">
+                    <Sparkles size={14} /> Ask AI
+                  </span>
+                  <input
+                    type="text"
+                    value={heroAiInput}
+                    onChange={(e) => setHeroAiInput(e.target.value)}
+                    placeholder="what is opspilot (or ask about Proxmox, Isolation Forest, Ansible)..."
+                    aria-label="Ask OpsPilot AI"
+                  />
+                  <button type="submit" className="gf-ask-submit" aria-label="Submit question">
+                    <ArrowRight size={14} />
+                  </button>
+                </form>
 
-              <p className="gf-stack-label">Built on open infrastructure standards</p>
-              <div className="gf-stack-logos">
-                <span>Linux</span>
-                <span>Proxmox VE</span>
-                <span>Docker</span>
-                <span>AWS EC2</span>
-                <span>Prometheus</span>
-                <span>Ansible</span>
-              </div>
-            </motion.div>
+                <p className="gf-stack-label">Built on open infrastructure standards</p>
+                <div className="gf-stack-logos">
+                  <span>Linux</span>
+                  <span>Proxmox VE</span>
+                  <span>Docker</span>
+                  <span>AWS EC2</span>
+                  <span>Prometheus</span>
+                  <span>Ansible</span>
+                </div>
+              </motion.div>
+            )}
           </div>
         </section>
 
@@ -415,7 +434,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <Send size={13} />
                 </button>
               </form>
-              {footerAiReply && <p className="gf-footer-ai-answer">{footerAiReply}</p>}
             </div>
 
             <div className="gf-questions-right">
