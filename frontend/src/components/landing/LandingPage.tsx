@@ -259,7 +259,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="gf-hero-brand-lockup">
-                <OpsPilotLogo size={68} />
+                <OpsPilotLogo size={64} />
+                <span className="gf-hero-brand-divider" aria-hidden="true" />
                 <span className="gf-hero-brand-text">OpsPilot</span>
               </div>
 
