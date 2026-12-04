@@ -1,20 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
-  Activity,
   ArrowRight,
-  Cloud,
-  Cpu,
-  Database,
-  Layers,
   Menu,
   Moon,
   Send,
-  Server,
-  ShieldCheck,
   Sparkles,
   Sun,
-  Terminal,
   X,
 } from 'lucide-react';
 import { User } from '../../types';
@@ -22,6 +14,16 @@ import { CapabilitiesCarousel } from './CapabilitiesCarousel';
 import { IntelligenceAutomationSections } from './IntelligenceAutomationSections';
 import { GrotAskAiPanel } from './GrotAskAiPanel';
 import { OpsPilotLogo } from '../common/OpsPilotLogo';
+import {
+  AnsibleLogo,
+  AwsLogo,
+  DockerLogo,
+  LinuxLogo,
+  NodeExporterLogo,
+  PostgresLogo,
+  PrometheusLogo,
+  ProxmoxLogo,
+} from './TechBrandLogos';
 
 interface LandingPageProps {
   theme: 'dark' | 'light';
@@ -42,15 +44,18 @@ const NAV_ITEMS = [
   { id: 'intelligence', label: 'AI Intelligence' },
 ];
 
-const ORBITAL_MEDALLIONS = [
-  { label: 'Linux', posClass: 'orb-w1', icon: Server },
-  { label: 'Proxmox VE', posClass: 'orb-w2', icon: Cpu },
-  { label: 'Docker', posClass: 'orb-w3', icon: Layers },
-  { label: 'AWS EC2', posClass: 'orb-w4', icon: Cloud },
-  { label: 'Prometheus', posClass: 'orb-w5', icon: Activity },
-  { label: 'Ansible', posClass: 'orb-w6', icon: Terminal },
-  { label: 'PostgreSQL', posClass: 'orb-w7', icon: Database },
-  { label: 'Node Exporter', posClass: 'orb-w8', icon: ShieldCheck },
+const OUTER_ORBIT_TOOLS = [
+  { label: 'Linux', angle: 0, Logo: LinuxLogo },
+  { label: 'Docker', angle: 72, Logo: DockerLogo },
+  { label: 'Prometheus', angle: 144, Logo: PrometheusLogo },
+  { label: 'AWS EC2', angle: 216, Logo: AwsLogo },
+  { label: 'Ansible', angle: 288, Logo: AnsibleLogo },
+];
+
+const INNER_ORBIT_TOOLS = [
+  { label: 'Proxmox VE', angle: 30, Logo: ProxmoxLogo },
+  { label: 'PostgreSQL', angle: 150, Logo: PostgresLogo },
+  { label: 'Node Exporter', angle: 270, Logo: NodeExporterLogo },
 ];
 
 export const LandingPage: React.FC<LandingPageProps> = ({
@@ -296,12 +301,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
               <p className="gf-stack-label">Built on open infrastructure standards</p>
               <div className="gf-stack-logos">
-                <span>Linux</span>
-                <span>Proxmox VE</span>
-                <span>Docker</span>
-                <span>AWS EC2</span>
-                <span>Prometheus</span>
-                <span>Ansible</span>
+                <span><LinuxLogo size={16} /> Linux</span>
+                <span><ProxmoxLogo size={16} /> Proxmox VE</span>
+                <span><DockerLogo size={16} /> Docker</span>
+                <span><AwsLogo size={16} /> AWS EC2</span>
+                <span><PrometheusLogo size={16} /> Prometheus</span>
+                <span><AnsibleLogo size={16} /> Ansible</span>
               </div>
             </motion.div>
           </div>
@@ -318,23 +323,53 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {/* 03. Single-Card Enlarged Capability Switcher */}
         <CapabilitiesCarousel />
 
-        {/* 04. Concentric Orbital Integrations & Workflow ("Connect, don't fragment") */}
+        {/* 04. Seamless Revolving Concentric Orbit ("Connect, don't fragment") */}
         <section id="problem" className="opsp-section">
           <div className="opsp-container">
-            <div className="wide-orbital-canvas">
-              <div className="wide-orbital-ring r1" />
-              <div className="wide-orbital-ring r2" />
-              <div className="wide-orbital-ring r3" />
+            <div className="wide-orbital-canvas seamless-orbit">
+              <div className="wide-orbital-ring r-inner-guide" />
 
-              {ORBITAL_MEDALLIONS.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div key={item.label} className={`orbital-medallion wide-orb ${item.posClass}`}>
-                    <Icon size={14} />
-                    <span>{item.label}</span>
+              {/* Inner Counter-Rotating Ring (3 Tools) */}
+              <div className="orbit-rotator orbit-mid">
+                {INNER_ORBIT_TOOLS.map(({ label, angle, Logo }) => (
+                  <div
+                    key={label}
+                    className="orbit-slot"
+                    style={{ transform: `rotate(${angle}deg) translateY(-235px)` }}
+                  >
+                    <div
+                      className="orbit-upright orbit-counter-ccw"
+                      style={{ ['--slot-angle' as string]: `${-angle}deg` }}
+                    >
+                      <div className="orbital-medallion">
+                        <Logo size={18} />
+                        <span>{label}</span>
+                      </div>
+                    </div>
                   </div>
-                );
-              })}
+                ))}
+              </div>
+
+              {/* Outer Rotating Ring (5 Tools) */}
+              <div className="orbit-rotator orbit-outer">
+                {OUTER_ORBIT_TOOLS.map(({ label, angle, Logo }) => (
+                  <div
+                    key={label}
+                    className="orbit-slot"
+                    style={{ transform: `rotate(${angle}deg) translateY(-335px)` }}
+                  >
+                    <div
+                      className="orbit-upright orbit-counter-cw"
+                      style={{ ['--slot-angle' as string]: `${-angle}deg` }}
+                    >
+                      <div className="orbital-medallion">
+                        <Logo size={18} />
+                        <span>{label}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
 
               <div className="wide-orbital-center-copy">
                 <h2>Connect, don&apos;t fragment</h2>

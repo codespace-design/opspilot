@@ -7383,6 +7383,274 @@ code {
   cursor: default;
 }
 
+/* ==========================================================================
+   Unified White/Dark Surface, Revolving Tech Orbit, & Coverflow Card Stack
+   ========================================================================== */
+
+/* 1. Unified Seamless Landing Surface (#ffffff Light / #0b0e16 Dark) */
+[data-theme="light"] .opsp-landing,
+[data-theme="light"] .opsp-landing .opsp-section,
+[data-theme="light"] .opsp-landing .gf-questions-band,
+[data-theme="light"] .opsp-landing .gf-footer {
+  background: #ffffff;
+}
+
+[data-theme="light"] .opsp-landing .gf-hero-band,
+[data-theme="light"] .opsp-landing .gf-closing-band {
+  background:
+    radial-gradient(ellipse 50% 72% at 14% 8%, rgba(1, 120, 224, 0.12), transparent 68%),
+    radial-gradient(ellipse 50% 72% at 86% 8%, rgba(56, 189, 248, 0.14), transparent 68%),
+    #ffffff;
+}
+
+[data-theme="dark"] .opsp-landing,
+[data-theme="dark"] .opsp-landing .opsp-section,
+[data-theme="dark"] .opsp-landing .gf-questions-band,
+[data-theme="dark"] .opsp-landing .gf-footer {
+  background: #0b0e16;
+}
+
+[data-theme="dark"] .opsp-landing .gf-hero-band,
+[data-theme="dark"] .opsp-landing .gf-closing-band {
+  background:
+    radial-gradient(ellipse 50% 72% at 14% 8%, rgba(1, 120, 224, 0.16), transparent 68%),
+    radial-gradient(ellipse 50% 72% at 86% 8%, rgba(56, 189, 248, 0.14), transparent 68%),
+    #0b0e16;
+}
+
+[data-theme="light"] .opsp-navbar.scrolled {
+  background: rgba(255, 255, 255, 0.86);
+}
+
+[data-theme="dark"] .opsp-navbar.scrolled {
+  background: rgba(11, 14, 22, 0.86);
+}
+
+[data-theme="light"] .opsp-landing .clean-arch-bar,
+[data-theme="light"] .opsp-landing .cap-stack-card,
+[data-theme="light"] .opsp-landing .clean-card-aside,
+[data-theme="light"] .opsp-landing .orbital-medallion {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="dark"] .opsp-landing .clean-arch-bar,
+[data-theme="dark"] .opsp-landing .cap-stack-card,
+[data-theme="dark"] .opsp-landing .clean-card-aside,
+[data-theme="dark"] .opsp-landing .orbital-medallion {
+  background: #111623;
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+.gf-stack-logos span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* 2. Seamless Revolving Tech Orbit Integrated Directly on Canvas */
+.wide-orbital-canvas.seamless-orbit {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0;
+  height: 730px;
+  padding: 0;
+  overflow: visible;
+}
+
+.wide-orbital-ring.r-inner-guide {
+  width: 310px;
+  height: 310px;
+  border-style: dashed;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+.orbit-rotator {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  pointer-events: none;
+}
+
+.orbit-rotator.orbit-mid {
+  width: 470px;
+  height: 470px;
+  margin-left: -235px;
+  margin-top: -235px;
+  animation: orbitSpinCCW 34s linear infinite;
+}
+
+.orbit-rotator.orbit-outer {
+  width: 670px;
+  height: 670px;
+  margin-left: -335px;
+  margin-top: -335px;
+  animation: orbitSpinCW 46s linear infinite;
+}
+
+.wide-orbital-canvas.seamless-orbit:hover .orbit-rotator,
+.wide-orbital-canvas.seamless-orbit:hover .orbit-upright {
+  animation-play-state: paused;
+}
+
+.orbit-slot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: auto;
+}
+
+.orbit-upright {
+  display: inline-block;
+  transform: translate(-50%, -50%) rotate(var(--slot-angle, 0deg));
+}
+
+.orbit-upright.orbit-counter-cw {
+  animation: orbitCounterCW 46s linear infinite;
+}
+
+.orbit-upright.orbit-counter-ccw {
+  animation: orbitCounterCCW 34s linear infinite;
+}
+
+.orbit-upright .orbital-medallion {
+  position: static;
+  transform: none;
+  padding: 8px 14px;
+  font-size: 12px;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="dark"] .orbit-upright .orbital-medallion {
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
+}
+
+.seamless-orbit .wide-orbital-center-copy {
+  background: transparent;
+  padding: 20px;
+}
+
+@keyframes orbitSpinCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes orbitSpinCCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes orbitCounterCW {
+  from { transform: translate(-50%, -50%) rotate(calc(var(--slot-angle, 0deg) + 0deg)); }
+  to { transform: translate(-50%, -50%) rotate(calc(var(--slot-angle, 0deg) - 360deg)); }
+}
+
+@keyframes orbitCounterCCW {
+  from { transform: translate(-50%, -50%) rotate(calc(var(--slot-angle, 0deg) + 0deg)); }
+  to { transform: translate(-50%, -50%) rotate(calc(var(--slot-angle, 0deg) + 360deg)); }
+}
+
+/* 3. Stacked Coverflow Capabilities Cards (Center Highlighted + Shorter Blurred Side Stack) */
+.cap-coverflow-viewport {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  outline: none;
+}
+
+.cap-coverflow-stage {
+  position: relative;
+  width: 100%;
+  height: 360px;
+  overflow: hidden;
+}
+
+.cap-stack-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(72%, 780px);
+  min-height: 290px;
+  border-radius: 24px;
+  padding: 32px 36px;
+  border: 1px solid var(--border-strong);
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.45s ease,
+    filter 0.45s ease,
+    box-shadow 0.45s ease;
+}
+
+.cap-stack-card.is-center {
+  left: 50%;
+  z-index: 4;
+  opacity: 1;
+  filter: blur(0px);
+  transform: translate(-50%, -50%) scale(1);
+  box-shadow: 0 24px 56px rgba(1, 120, 224, 0.1), 0 8px 24px rgba(15, 23, 42, 0.08);
+  border-color: rgba(1, 120, 224, 0.35);
+}
+
+.cap-stack-card.is-left {
+  left: 14%;
+  z-index: 2;
+  opacity: 0.56;
+  filter: blur(3px);
+  max-height: 265px;
+  overflow: hidden;
+  transform: translate(-50%, -50%) scale(0.76);
+  cursor: pointer;
+}
+
+.cap-stack-card.is-right {
+  left: 86%;
+  z-index: 2;
+  opacity: 0.56;
+  filter: blur(3px);
+  max-height: 265px;
+  overflow: hidden;
+  transform: translate(-50%, -50%) scale(0.76);
+  cursor: pointer;
+}
+
+.cap-stack-card.is-left:hover,
+.cap-stack-card.is-right:hover {
+  opacity: 0.75;
+  filter: blur(1.5px);
+}
+
+@media (max-width: 980px) {
+  .wide-orbital-canvas.seamless-orbit {
+    height: auto;
+    min-height: 360px;
+    padding: 36px 16px;
+  }
+  .orbit-rotator {
+    display: none;
+  }
+  .cap-coverflow-stage {
+    height: auto;
+    min-height: 360px;
+  }
+  .cap-stack-card {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: 100%;
+    transform: none !important;
+  }
+  .cap-stack-card.is-left,
+  .cap-stack-card.is-right {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;
@@ -7392,7 +7660,9 @@ code {
   .logo-gear-ring,
   .logo-eye-pulse,
   .cgpt-caret,
-  .raven-portrait-ring.pulsing {
+  .raven-portrait-ring.pulsing,
+  .orbit-rotator,
+  .orbit-upright {
     animation: none !important;
   }
 }

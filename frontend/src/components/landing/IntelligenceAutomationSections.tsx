@@ -351,7 +351,7 @@ export const IntelligenceAutomationSections: React.FC<IntelligenceAutomationProp
       </section>
 
       {/* Technical Architecture — Clean 4 Horizontal Layer Stack */}
-      <section id="architecture" className="opsp-section opsp-alt-surface">
+      <section id="architecture" className="opsp-section">
         <div className="opsp-container">
           <div className="opsp-section-header centered">
             <span className="opsp-eyebrow">TECHNICAL ARCHITECTURE</span>
