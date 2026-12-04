@@ -462,8 +462,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
               {/* Center Hero Card: OpsPilot Control Plane Telemetry & Intelligence */}
               <div className="gf-center-mockup og-card-elevated">
-                <div className="gf-mock-head">
-                  <span>OpsPilot Control Plane</span>
+                <div className="gf-mock-head og-center-head">
+                  <div className="og-center-title-wrap">
+                    <span className="og-window-dots" aria-hidden="true">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    <span>OpsPilot Control Plane</span>
+                  </div>
                   <span className="og-live-chip">
                     <span className="og-live-dot" /> Prometheus · 15s
                   </span>
@@ -472,41 +479,44 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   {/* Panel 1: Animated Time-Series Waveforms */}
                   <div className="gf-mini-chart-box og-panel">
                     <div className="og-panel-title">
-                      <PrometheusLogo size={13} />
+                      <PrometheusLogo size={14} />
                       <span>Telemetry Stream</span>
                     </div>
-                    <svg className="og-wave-svg" viewBox="0 0 160 56" aria-hidden="true">
+                    <svg className="og-wave-svg" viewBox="0 0 160 66" aria-hidden="true">
                       <defs>
                         <linearGradient id="ogWaveGrad" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="0%" stopColor="#0178e0" stopOpacity="0.28" />
                           <stop offset="100%" stopColor="#0178e0" stopOpacity="0" />
                         </linearGradient>
                       </defs>
+                      <line x1="0" y1="22" x2="160" y2="22" stroke="rgba(1,120,224,0.12)" strokeDasharray="3 3" />
+                      <line x1="0" y1="44" x2="160" y2="44" stroke="rgba(1,120,224,0.12)" strokeDasharray="3 3" />
                       <polygon
                         fill="url(#ogWaveGrad)"
-                        points="0,46 22,36 45,40 70,22 96,28 122,16 144,24 160,18 160,56 0,56"
+                        points="0,54 22,42 45,46 70,24 96,32 122,16 144,26 160,18 160,66 0,66"
                       />
                       <polyline
                         className="og-wave-path"
                         fill="none"
                         stroke="#0178e0"
-                        strokeWidth="2"
-                        points="0,46 22,36 45,40 70,22 96,28 122,16 144,24 160,18"
+                        strokeWidth="2.2"
+                        points="0,54 22,42 45,46 70,24 96,32 122,16 144,26 160,18"
                       />
                       <polyline
                         className="og-wave-path secondary"
                         fill="none"
                         stroke="#38bdf8"
-                        strokeWidth="1.5"
-                        points="0,50 28,44 54,47 82,34 112,38 136,29 160,33"
+                        strokeWidth="1.6"
+                        points="0,58 28,50 54,53 82,38 112,42 136,31 160,36"
                       />
                     </svg>
+                    <small className="og-panel-foot">Host &amp; Container Signals</small>
                   </div>
 
                   {/* Panel 2: Scikit-learn Isolation Forest Anomaly Scan */}
                   <div className="gf-mini-chart-box og-panel">
                     <div className="og-panel-title">
-                      <Sparkles size={12} className="og-blue-ico" />
+                      <Sparkles size={13} className="og-blue-ico" />
                       <span>Isolation Forest</span>
                     </div>
                     <div className="og-anomaly-plot">
@@ -518,7 +528,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <span className="og-pt p5" />
                       <span className="og-pt outlier" />
                     </div>
-                    <small className="og-panel-foot">Snapshot Baseline</small>
+                    <small className="og-panel-foot">Scikit-learn Baseline</small>
                   </div>
 
                   {/* Panel 3: Threshold Rule Lifecycle */}
@@ -541,6 +551,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         <code>RESOLVED</code>
                       </div>
                     </div>
+                    <small className="og-panel-foot">State Machine Audit</small>
+                  </div>
+                </div>
+
+                <div className="og-center-strip">
+                  <div className="og-strip-item">
+                    <span>Ingestion</span>
+                    <strong>Prometheus Collector</strong>
+                  </div>
+                  <div className="og-strip-item">
+                    <span>AI Engine</span>
+                    <strong>Raven Root Cause</strong>
+                  </div>
+                  <div className="og-strip-item">
+                    <span>Audit Trail</span>
+                    <strong>PostgreSQL AuditLog</strong>
                   </div>
                 </div>
               </div>
