@@ -341,7 +341,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div
                     key={label}
                     className="orbit-slot"
-                    style={{ transform: `rotate(${angle}deg) translateY(-235px)` }}
+                    style={{ transform: `rotate(${angle}deg) translateY(-290px)` }}
                   >
                     <div
                       className="orbit-upright orbit-counter-ccw"
@@ -362,7 +362,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div
                     key={label}
                     className="orbit-slot"
-                    style={{ transform: `rotate(${angle}deg) translateY(-335px)` }}
+                    style={{ transform: `rotate(${angle}deg) translateY(-410px)` }}
                   >
                     <div
                       className="orbit-upright orbit-counter-cw"
