@@ -415,39 +415,166 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </button>
             </div>
 
-            <div className="gf-layered-mockups">
-              <div className="gf-side-mockup left">
-                <div className="gf-mock-head">Infrastructure</div>
-                <div className="gf-mock-line" />
-                <div className="gf-mock-line short" />
-                <div className="gf-mock-tags">
-                  <span>Linux</span>
-                  <span>Proxmox</span>
+            <motion.div
+              className="gf-layered-mockups"
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 26 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {/* Left Card: Hybrid Infrastructure Inventory */}
+              <motion.div
+                className="gf-side-mockup left og-card-elevated"
+                initial={prefersReducedMotion ? false : { opacity: 0, x: -16 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.5, delay: 0.08 }}
+              >
+                <div className="gf-mock-head">
+                  <span>Infrastructure</span>
+                  <span className="og-live-chip">
+                    <span className="og-live-dot" /> Synced
+                  </span>
                 </div>
-              </div>
+                <div className="og-inv-list">
+                  <div className="og-inv-row">
+                    <LinuxLogo size={14} />
+                    <span>Linux Host</span>
+                    <span className="og-state-dot ok" />
+                  </div>
+                  <div className="og-inv-row">
+                    <ProxmoxLogo size={14} />
+                    <span>Proxmox VM</span>
+                    <span className="og-state-dot ok d1" />
+                  </div>
+                  <div className="og-inv-row">
+                    <DockerLogo size={14} />
+                    <span>Docker Pod</span>
+                    <span className="og-state-dot ok d2" />
+                  </div>
+                  <div className="og-inv-row">
+                    <AwsLogo size={14} />
+                    <span>AWS EC2</span>
+                    <span className="og-state-dot ok d3" />
+                  </div>
+                </div>
+              </motion.div>
 
-              <div className="gf-center-mockup">
+              {/* Center Hero Card: OpsPilot Control Plane Telemetry & Intelligence */}
+              <div className="gf-center-mockup og-card-elevated">
                 <div className="gf-mock-head">
                   <span>OpsPilot Control Plane</span>
-                  <small>Unified Telemetry &amp; Incidents</small>
+                  <span className="og-live-chip">
+                    <span className="og-live-dot" /> Prometheus · 15s
+                  </span>
                 </div>
                 <div className="gf-mock-chart-row">
-                  <div className="gf-mini-chart-box" />
-                  <div className="gf-mini-chart-box" />
-                  <div className="gf-mini-chart-box" />
+                  {/* Panel 1: Animated Time-Series Waveforms */}
+                  <div className="gf-mini-chart-box og-panel">
+                    <div className="og-panel-title">
+                      <PrometheusLogo size={13} />
+                      <span>Telemetry Stream</span>
+                    </div>
+                    <svg className="og-wave-svg" viewBox="0 0 160 56" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="ogWaveGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#0178e0" stopOpacity="0.28" />
+                          <stop offset="100%" stopColor="#0178e0" stopOpacity="0" />
+                        </linearGradient>
+                      </defs>
+                      <polygon
+                        fill="url(#ogWaveGrad)"
+                        points="0,46 22,36 45,40 70,22 96,28 122,16 144,24 160,18 160,56 0,56"
+                      />
+                      <polyline
+                        className="og-wave-path"
+                        fill="none"
+                        stroke="#0178e0"
+                        strokeWidth="2"
+                        points="0,46 22,36 45,40 70,22 96,28 122,16 144,24 160,18"
+                      />
+                      <polyline
+                        className="og-wave-path secondary"
+                        fill="none"
+                        stroke="#38bdf8"
+                        strokeWidth="1.5"
+                        points="0,50 28,44 54,47 82,34 112,38 136,29 160,33"
+                      />
+                    </svg>
+                  </div>
+
+                  {/* Panel 2: Scikit-learn Isolation Forest Anomaly Scan */}
+                  <div className="gf-mini-chart-box og-panel">
+                    <div className="og-panel-title">
+                      <Sparkles size={12} className="og-blue-ico" />
+                      <span>Isolation Forest</span>
+                    </div>
+                    <div className="og-anomaly-plot">
+                      <span className="og-scatter-scan" />
+                      <span className="og-pt p1" />
+                      <span className="og-pt p2" />
+                      <span className="og-pt p3" />
+                      <span className="og-pt p4" />
+                      <span className="og-pt p5" />
+                      <span className="og-pt outlier" />
+                    </div>
+                    <small className="og-panel-foot">Snapshot Baseline</small>
+                  </div>
+
+                  {/* Panel 3: Threshold Rule Lifecycle */}
+                  <div className="gf-mini-chart-box og-panel">
+                    <div className="og-panel-title">
+                      <span className="og-live-dot amber" />
+                      <span>Incident Lifecycle</span>
+                    </div>
+                    <div className="og-lifecycle-rows">
+                      <div className="og-lc-row active">
+                        <span>Rule Eval</span>
+                        <code>ACTIVE</code>
+                      </div>
+                      <div className="og-lc-row ack">
+                        <span>Operator</span>
+                        <code>ACK</code>
+                      </div>
+                      <div className="og-lc-row ok">
+                        <span>Verified</span>
+                        <code>RESOLVED</code>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div className="gf-side-mockup right">
-                <div className="gf-mock-head">Automation</div>
-                <div className="gf-mock-line" />
-                <div className="gf-mock-line short" />
-                <div className="gf-mock-tags">
-                  <span>Ansible Gate</span>
-                  <span>AuditLog</span>
+              {/* Right Card: Approval-Gated Ansible Automation */}
+              <motion.div
+                className="gf-side-mockup right og-card-elevated"
+                initial={prefersReducedMotion ? false : { opacity: 0, x: 16 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.5, delay: 0.14 }}
+              >
+                <div className="gf-mock-head">
+                  <span>Automation</span>
+                  <span className="og-gate-chip">RBAC Gate</span>
                 </div>
-              </div>
-            </div>
+                <div className="og-ansible-console">
+                  <div className="og-cmd-line">
+                    <AnsibleLogo size={13} />
+                    <code>ansible-playbook --check</code>
+                  </div>
+                  <div className="og-gate-steps">
+                    <div className="og-gate-step done">Operator Approved</div>
+                    <div className="og-gate-step running">
+                      <span>Executing Playbook</span>
+                      <span className="og-progress-track">
+                        <span className="og-progress-fill" />
+                      </span>
+                    </div>
+                    <div className="og-gate-step verified">AuditLog Saved (rc=0)</div>
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
           </div>
         </section>
 

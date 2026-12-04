@@ -7682,6 +7682,296 @@ code {
   }
 }
 
+/* 4. Realistic Animated OpsPilot Closing Showcase Cards (OG Theme) */
+.og-card-elevated {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.gf-layered-mockups:hover .gf-center-mockup.og-card-elevated {
+  transform: translateY(-4px);
+  box-shadow: 0 -14px 44px rgba(1, 120, 224, 0.14);
+}
+
+.og-live-chip,
+.og-gate-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(1, 120, 224, 0.1);
+  color: #0178e0;
+}
+
+[data-theme="dark"] .og-live-chip,
+[data-theme="dark"] .og-gate-chip {
+  color: #38bdf8;
+}
+
+.og-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55);
+  animation: ogPulse 1.8s infinite ease-in-out;
+}
+
+.og-live-dot.amber {
+  background: #f59e0b;
+  box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55);
+}
+
+@keyframes ogPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.45); opacity: 1; }
+  50% { box-shadow: 0 0 0 5px rgba(34, 197, 94, 0); opacity: 0.7; }
+}
+
+.og-inv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.og-inv-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: var(--bg-editor);
+  border: 1px solid var(--border-subtle);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-bright);
+}
+
+[data-theme="light"] .og-inv-row,
+[data-theme="light"] .og-panel,
+[data-theme="light"] .og-gate-step {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+.og-state-dot {
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  animation: ogHeartbeat 2.2s infinite ease-in-out;
+}
+
+.og-state-dot.d1 { animation-delay: 0.35s; }
+.og-state-dot.d2 { animation-delay: 0.7s; }
+.og-state-dot.d3 { animation-delay: 1.05s; }
+
+@keyframes ogHeartbeat {
+  0%, 100% { opacity: 0.45; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+.og-panel {
+  height: auto;
+  min-height: 112px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.og-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.og-blue-ico {
+  color: #0178e0;
+}
+
+.og-wave-svg {
+  width: 100%;
+  height: 58px;
+  display: block;
+}
+
+.og-wave-path {
+  stroke-dasharray: 220;
+  stroke-dashoffset: 0;
+  animation: ogWaveFlow 4s linear infinite;
+}
+
+.og-wave-path.secondary {
+  animation-duration: 5.5s;
+}
+
+@keyframes ogWaveFlow {
+  0% { stroke-dashoffset: 220; }
+  50% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -220; }
+}
+
+.og-anomaly-plot {
+  position: relative;
+  height: 50px;
+  border-radius: 6px;
+  background: rgba(1, 120, 224, 0.05);
+  border: 1px dashed rgba(1, 120, 224, 0.25);
+  overflow: hidden;
+}
+
+.og-scatter-scan {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.24), transparent);
+  animation: ogScanSweep 2.8s infinite ease-in-out;
+}
+
+@keyframes ogScanSweep {
+  0% { left: -24px; }
+  100% { left: 100%; }
+}
+
+.og-pt {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #0178e0;
+}
+
+.og-pt.p1 { left: 16%; top: 62%; }
+.og-pt.p2 { left: 32%; top: 48%; }
+.og-pt.p3 { left: 48%; top: 56%; }
+.og-pt.p4 { left: 64%; top: 42%; }
+.og-pt.p5 { left: 82%; top: 52%; }
+
+.og-pt.outlier {
+  left: 72%;
+  top: 20%;
+  width: 8px;
+  height: 8px;
+  background: #f59e0b;
+  animation: ogOutlierBlink 1.5s infinite ease-in-out;
+}
+
+@keyframes ogOutlierBlink {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65); }
+  50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+}
+
+.og-panel-foot {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.og-lifecycle-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.og-lc-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.og-lc-row code {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.og-lc-row.active code { background: rgba(245, 158, 11, 0.16); color: #d97706; }
+.og-lc-row.ack code { background: rgba(1, 120, 224, 0.14); color: #0178e0; }
+.og-lc-row.ok code { background: rgba(34, 197, 94, 0.16); color: #16a34a; }
+
+.og-ansible-console {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.og-cmd-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #0d1322;
+  color: #e2e8f0;
+  font-size: 10.5px;
+  overflow: hidden;
+}
+
+.og-cmd-line code {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.og-gate-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.og-gate-step {
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-editor);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-bright);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.og-gate-step.verified {
+  color: #16a34a;
+}
+
+[data-theme="dark"] .og-gate-step.verified {
+  color: #34d399;
+}
+
+.og-progress-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(1, 120, 224, 0.16);
+  overflow: hidden;
+}
+
+.og-progress-fill {
+  display: block;
+  height: 100%;
+  width: 55%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #0178e0, #38bdf8);
+  animation: ogProgressRun 2.2s infinite ease-in-out;
+}
+
+@keyframes ogProgressRun {
+  0% { transform: translateX(-80%); }
+  100% { transform: translateX(200%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;
@@ -7693,7 +7983,13 @@ code {
   .cgpt-caret,
   .raven-portrait-ring.pulsing,
   .orbit-rotator,
-  .orbit-upright {
+  .orbit-upright,
+  .og-live-dot,
+  .og-state-dot,
+  .og-wave-path,
+  .og-scatter-scan,
+  .og-pt.outlier,
+  .og-progress-fill {
     animation: none !important;
   }
 }
