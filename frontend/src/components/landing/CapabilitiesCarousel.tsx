@@ -206,7 +206,7 @@ export const CapabilitiesCarousel: React.FC = () => {
                     </div>
 
                     <div className="clean-card-aside">
-                      <div className="clean-card-icon-badge">{card.renderLogo(28)}</div>
+                      <div className="clean-card-icon-badge">{card.renderLogo(34)}</div>
                       <div className="clean-card-route">
                         <Activity size={13} style={{ color: '#0178e0' }} />
                         <span>{card.visualNote}</span>
