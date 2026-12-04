@@ -4,6 +4,7 @@ import {
   Server,
   Activity,
   AlertTriangle,
+  Sparkles,
   Terminal,
   Settings,
   Sun,
@@ -14,6 +15,7 @@ import {
 interface SidebarProps {
   currentTab: string;
   activeAlertCount: number;
+  unackedAnomalyCount?: number;
   theme: 'dark' | 'light';
   onTabChange: (tab: string) => void;
   onToggleTheme: () => void;
@@ -23,6 +25,7 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({
   currentTab,
   activeAlertCount,
+  unackedAnomalyCount = 0,
   theme,
   onTabChange,
   onToggleTheme,
@@ -32,6 +35,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
     { id: 'inventory', label: 'Infrastructure', icon: Server },
     { id: 'monitoring', label: 'Live Metrics (Prometheus)', icon: Activity },
+    { id: 'anomaly', label: 'ML Anomaly Detection', icon: Sparkles, badge: unackedAnomalyCount },
     { id: 'alerts', label: 'Alerts & Incidents', icon: AlertTriangle, badge: activeAlertCount },
     { id: 'automation', label: 'Ansible Automation', icon: Terminal },
     { id: 'settings', label: 'Settings', icon: Settings },

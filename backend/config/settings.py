@@ -128,4 +128,8 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.monitoring.tasks.collect_metric_snapshots",
         "schedule": 30.0,
     },
+    "run-anomaly-detection-every-60s": {
+        "task": "apps.anomaly.tasks.run_anomaly_detection",
+        "schedule": 60.0,
+    },
 }

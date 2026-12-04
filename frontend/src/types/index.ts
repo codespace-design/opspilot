@@ -193,3 +193,106 @@ export interface AlertSummary {
   open_warning: number;
   enabled_rules: number;
 }
+
+// Phase 4: Anomaly Detection & AI Assistant Contracts
+export interface AnomalyBaselineMetricStat {
+  mean: number;
+  std: number;
+  min: number;
+  max: number;
+  expected_min: number;
+  expected_max: number;
+}
+
+export interface AnomalyModelItem {
+  id: number;
+  name: string;
+  algorithm: string;
+  trained_at: string;
+  sample_count: number;
+  is_active: boolean;
+  parameters: {
+    contamination?: number;
+    n_estimators?: number;
+    lookback_hours?: number;
+    features?: string[];
+    baseline_stats?: Record<string, AnomalyBaselineMetricStat>;
+  };
+}
+
+export interface AnomalyEventItem {
+  id: string;
+  model: number | null;
+  model_name: string | null;
+  resource: string | null;
+  resource_name: string | null;
+  source_label: string;
+  metric_name: string;
+  anomaly_score: number;
+  detected_value: number;
+  expected_range_min: number;
+  expected_range_max: number;
+  severity: 'CRITICAL' | 'WARNING' | 'INFO';
+  summary: string;
+  is_acknowledged: boolean;
+  acknowledged_by: number | null;
+  acknowledged_by_username: string | null;
+  acknowledged_at: string | null;
+  detected_at: string;
+}
+
+export interface AnomalySummary {
+  total_events: number;
+  unacknowledged: number;
+  critical: number;
+  warning: number;
+  info: number;
+  latest_model: {
+    id: number;
+    name: string;
+    algorithm: string;
+    sample_count: number;
+    trained_at: string;
+    baseline_stats: Record<string, AnomalyBaselineMetricStat>;
+  } | null;
+}
+
+export interface AssistantSuggestedAction {
+  label: string;
+  target_tab: 'monitoring' | 'alerts' | 'anomaly' | 'inventory' | 'dashboard';
+  playbook_hint?: string;
+  note?: string;
+}
+
+export interface AssistantMessageItem {
+  id: number;
+  session: string;
+  sender: 'USER' | 'ASSISTANT' | 'SYSTEM';
+  content: string;
+  evidence_context?: {
+    engine?: string;
+    prometheus_reachable?: boolean;
+    selected_resource?: string;
+    metrics?: {
+      cpu_pct: number;
+      memory_pct: number;
+      disk_pct: number;
+      network_rx: string;
+      network_tx: string;
+    };
+    open_alerts_count?: number;
+    unacked_anomalies_count?: number;
+  };
+  suggested_action?: AssistantSuggestedAction | null;
+  created_at: string;
+}
+
+export interface ConversationSessionItem {
+  id: string;
+  title: string;
+  message_count?: number;
+  last_message?: string;
+  messages?: AssistantMessageItem[];
+  created_at: string;
+  updated_at: string;
+}

@@ -21,6 +21,7 @@ import { AuthPage } from './components/auth/AuthPage';
 import { RegisterResourceModal } from './components/inventory/RegisterResourceModal';
 import { ResourceList } from './components/inventory/ResourceList';
 import { MonitoringView } from './components/monitoring/MonitoringView';
+import { AnomalyView } from './components/anomaly/AnomalyView';
 import { AlertsView } from './components/alerts/AlertsView';
 import { api } from './services/api';
 import {
@@ -28,6 +29,7 @@ import {
   InfrastructureResource,
   LiveMetricsResponse,
   AlertSummary,
+  AnomalySummary,
 } from './types';
 
 interface SummaryData {
@@ -46,13 +48,14 @@ interface SummaryData {
   };
 }
 
-const VALID_TABS = ['dashboard', 'inventory', 'monitoring', 'alerts', 'automation', 'settings'] as const;
+const VALID_TABS = ['dashboard', 'inventory', 'monitoring', 'anomaly', 'alerts', 'automation', 'settings'] as const;
 type AppTab = (typeof VALID_TABS)[number];
 
 const TAB_META: Record<AppTab, { label: string; path: string }> = {
   dashboard: { label: 'Overview', path: 'opspilot > control-plane > overview' },
   inventory: { label: 'Infrastructure', path: 'opspilot > apps > inventory' },
   monitoring: { label: 'Live Metrics', path: 'opspilot > monitoring > prometheus' },
+  anomaly: { label: 'ML Anomalies', path: 'opspilot > ml > isolation-forest' },
   alerts: { label: 'Alerts & Incidents', path: 'opspilot > apps > alerts' },
   automation: { label: 'Automation', path: 'opspilot > ansible > playbooks' },
   settings: { label: 'Settings', path: 'opspilot > config > settings' },
@@ -91,6 +94,8 @@ export default function App() {
   const [summary, setSummary] = useState<SummaryData | null>(null);
   const [liveMetrics, setLiveMetrics] = useState<LiveMetricsResponse | null>(null);
   const [alertSummary, setAlertSummary] = useState<AlertSummary | null>(null);
+  const [anomalySummary, setAnomalySummary] = useState<AnomalySummary | null>(null);
+  const [copilotSeedPrompt, setCopilotSeedPrompt] = useState<{ text: string; seq: number } | null>(null);
 
   const activeTab: AppTab = extractTabFromPath(routePath);
 
@@ -161,6 +166,7 @@ export default function App() {
       setSummary(null);
       setLiveMetrics(null);
       setAlertSummary(null);
+      setAnomalySummary(null);
       setSessionMessage('Your session expired. Please sign in again.');
       navigate(`/login?next=${encodeURIComponent(window.location.pathname)}`, true);
     };
@@ -199,6 +205,7 @@ export default function App() {
     api.get<SummaryData>('/inventory/resources/summary/').then(setSummary).catch(() => {});
     api.get<LiveMetricsResponse>('/monitoring/live/').then(setLiveMetrics).catch(() => {});
     api.get<AlertSummary>('/alerts/summary/').then(setAlertSummary).catch(() => {});
+    api.get<AnomalySummary>('/anomaly/summary/').then(setAnomalySummary).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -240,6 +247,7 @@ export default function App() {
     setSummary(null);
     setLiveMetrics(null);
     setAlertSummary(null);
+    setAnomalySummary(null);
     setSessionMessage(null);
     navigate('/');
   };
@@ -339,8 +347,8 @@ export default function App() {
     { id: 'inventory', app: 'apps.inventory', phase: 'Phase 2', status: 'Hybrid Resource Registry + Ping API', done: true },
     { id: 'monitoring', app: 'apps.monitoring', phase: 'Phase 3', status: 'Prometheus + Node Exporter + cAdvisor', done: true },
     { id: 'alerts', app: 'apps.alerts', phase: 'Phase 3', status: 'Threshold Rules + Incident Lifecycle', done: true },
-    { id: 'assistant', app: 'apps.assistant', phase: 'Phase 4', status: 'LLM Troubleshooting Assistant (Up Next)', done: false },
-    { id: 'anomaly', app: 'apps.anomaly', phase: 'Phase 4', status: 'Scikit-learn Anomaly Detection (Up Next)', done: false },
+    { id: 'assistant', app: 'apps.assistant', phase: 'Phase 4', status: 'Raven Grounded AI Troubleshooting + Sessions', done: true },
+    { id: 'anomaly', app: 'apps.anomaly', phase: 'Phase 4', status: 'Scikit-learn Isolation Forest Telemetry Scan', done: true },
     { id: 'automation', app: 'apps.automation', phase: 'Phase 5', status: 'Ansible Playbooks & Approval Gates', done: false },
   ];
 
@@ -362,6 +370,7 @@ export default function App() {
         <Sidebar
           currentTab={activeTab}
           activeAlertCount={activeAlertCount}
+          unackedAnomalyCount={anomalySummary?.unacknowledged || 0}
           theme={theme}
           onTabChange={handleOpenTab}
           onToggleTheme={handleToggleTheme}
@@ -504,6 +513,18 @@ export default function App() {
               />
             )}
 
+            {activeTab === 'anomaly' && (
+              <AnomalyView
+                currentUser={currentUser}
+                onRequireAuth={() => navigate('/login')}
+                onSummaryChange={setAnomalySummary}
+                onAskCopilot={(prompt) => {
+                  setShowCopilot(true);
+                  setCopilotSeedPrompt({ text: prompt, seq: Date.now() });
+                }}
+              />
+            )}
+
             {activeTab === 'alerts' && (
               <AlertsView
                 currentUser={currentUser}
@@ -585,11 +606,15 @@ export default function App() {
 
         <CopilotPane
           isOpen={showCopilot}
+          currentUser={currentUser}
           liveMetrics={liveMetrics}
           alertSummary={alertSummary}
+          anomalySummary={anomalySummary}
           resourceCount={resources.length}
+          seedPrompt={copilotSeedPrompt}
           onClose={() => setShowCopilot(false)}
           onNavigate={handleOpenTab}
+          onRequireAuth={() => navigate('/login')}
         />
       </div>
 
