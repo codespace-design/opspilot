@@ -6549,16 +6549,42 @@ code {
   line-height: 1;
 }
 
-.opsp-logo-img,
-.opsp-logo-wide {
+.opsp-logo-img {
   width: auto;
   height: auto;
   object-fit: contain;
   display: block;
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.08));
+  transition: filter 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s ease;
 }
 
-[data-theme="dark"] .opsp-logo-wide {
-  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.55));
+.opsp-logo-lockup:hover .opsp-logo-img {
+  transform: scale(1.04);
+}
+
+[data-theme="dark"] .opsp-logo-img {
+  filter: invert(1) hue-rotate(180deg) brightness(1.12) contrast(1.06)
+    drop-shadow(0 0 8px rgba(255, 255, 255, 0.48));
+  animation: opspLogoLightOn 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] .opsp-logo-lockup:hover .opsp-logo-img {
+  filter: invert(1) hue-rotate(180deg) brightness(1.18) contrast(1.08)
+    drop-shadow(0 0 14px rgba(255, 255, 255, 0.72));
+}
+
+@keyframes opspLogoLightOn {
+  0% {
+    filter: invert(0.15) brightness(0.6) drop-shadow(0 0 0 rgba(255, 255, 255, 0));
+  }
+  55% {
+    filter: invert(1) hue-rotate(180deg) brightness(1.26) contrast(1.08)
+      drop-shadow(0 0 18px rgba(255, 255, 255, 0.85));
+  }
+  100% {
+    filter: invert(1) hue-rotate(180deg) brightness(1.12) contrast(1.06)
+      drop-shadow(0 0 8px rgba(255, 255, 255, 0.48));
+  }
 }
 
 .opsp-logo-wordmark {
@@ -8063,7 +8089,8 @@ code {
   .og-wave-path,
   .og-scatter-scan,
   .og-pt.outlier,
-  .og-progress-fill {
+  .og-progress-fill,
+  [data-theme="dark"] .opsp-logo-img {
     animation: none !important;
   }
 }

@@ -9,18 +9,18 @@ interface OpsPilotLogoProps {
 }
 
 /**
- * Official horizontal OpsPilot brand logo (includes wordmark).
+ * Official OpsPilot geometric emblem logo (dark facets on light mode, glowing white on dark mode).
  */
 export const OpsPilotLogo: React.FC<OpsPilotLogoProps> = ({
-  size = 32,
+  size = 36,
   className = '',
 }) => {
   return (
     <span className={`opsp-logo-lockup ${className}`}>
       <img
-        src="/opspilot-logo.png"
+        src="/opspilot-logo.png?v=3"
         alt="OpsPilot"
-        className="opsp-logo-img opsp-logo-wide"
+        className="opsp-logo-img"
         style={{ height: size, width: 'auto' }}
         draggable={false}
       />
