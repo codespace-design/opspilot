@@ -7387,7 +7387,38 @@ code {
    Unified White/Dark Surface, Revolving Tech Orbit, & Coverflow Card Stack
    ========================================================================== */
 
-/* 1. Unified Seamless Landing Surface (#ffffff Light / #0b0e16 Dark) */
+/* 1. Unified Seamless Landing Surface (#ffffff Light / #0b0e16 Dark) — Zero Hard Dividers */
+.opsp-landing .opsp-section,
+.opsp-landing .gf-hero-band,
+.opsp-landing .gf-closing-band,
+.opsp-landing .gf-questions-band,
+.opsp-landing .gf-footer,
+.opsp-landing .gf-footer-cols {
+  border-top: none !important;
+  border-bottom: none !important;
+}
+
+.opsp-landing .opsp-section {
+  padding: 68px 0;
+}
+
+.opsp-landing .gf-demo-band-wrap {
+  padding: 32px 0;
+}
+
+.opsp-landing .opsp-navbar,
+.opsp-landing .opsp-navbar.scrolled {
+  border-bottom: none !important;
+}
+
+.opsp-landing .opsp-navbar.scrolled {
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="dark"] .opsp-landing .opsp-navbar.scrolled {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+
 [data-theme="light"] .opsp-landing,
 [data-theme="light"] .opsp-landing .opsp-section,
 [data-theme="light"] .opsp-landing .gf-questions-band,
