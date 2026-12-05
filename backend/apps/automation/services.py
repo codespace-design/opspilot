@@ -168,17 +168,26 @@ def _collect_container_proxy_context(res: Resource, params: dict) -> dict:
 
     matched_metrics = None
     try:
-        containers = PrometheusClient().get_container_metrics(limit=50)
+        containers = PrometheusClient().get_container_metrics()
         candidates = {
-            res.name.lower(),
-            (res.hostname or '').lower(),
-            res.name.lower().replace('opspilot-', ''),
+            c_tok
+            for c_tok in (
+                res.name.lower(),
+                (res.hostname or '').lower(),
+                res.name.lower().replace('opspilot-', ''),
+            )
+            if c_tok
         }
         for c in containers:
-            cname = str(c.get('name', '')).lower()
-            if cname in candidates or any(tok and tok in cname for tok in candidates):
+            if str(c.get('name', '')).lower() in candidates:
                 matched_metrics = c
                 break
+        if matched_metrics is None:
+            for c in containers:
+                cname = str(c.get('name', '')).lower()
+                if any(tok in cname for tok in candidates):
+                    matched_metrics = c
+                    break
     except Exception as exc:
         logger.debug("Container telemetry lookup failed for %s: %s", res.name, exc)
 

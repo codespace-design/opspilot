@@ -54,7 +54,7 @@ def gather_infrastructure_context(resource_id=None) -> dict:
     # 2. Container metrics
     containers = []
     try:
-        containers = client.get_container_metrics(limit=5)
+        containers = client.get_container_metrics()[:5]
     except Exception:
         containers = []
 
