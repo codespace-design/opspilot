@@ -1,0 +1,16 @@
+---
+- name: OpsPilot Controlled Service Restart
+  hosts: all
+  gather_facts: false
+  vars:
+    service_name: nginx
+  tasks:
+    - name: Validate service definition or systemd unit
+      ansible.builtin.command: "systemctl status {{ service_name }}"
+      register: svc_status
+      failed_when: false
+      changed_when: false
+
+    - name: Preview restart action safely
+      ansible.builtin.debug:
+        msg: "Controlled restart target='{{ service_name }}' precheck_rc={{ svc_status.rc }} (use real systemd host for service restart execution)"

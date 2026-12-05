@@ -53,7 +53,12 @@ class AnomalyEventViewSet(viewsets.ReadOnlyModelViewSet):
             qs = qs.filter(source_label=source_label)
         if resource_id:
             qs = qs.filter(resource_id=resource_id)
-        return qs[:100]
+        return qs
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())[:100]
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
 
     @action(detail=True, methods=['post'], permission_classes=[IsOperator])
     def acknowledge(self, request, pk=None):

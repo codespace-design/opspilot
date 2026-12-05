@@ -259,7 +259,7 @@ export interface AnomalySummary {
 
 export interface AssistantSuggestedAction {
   label: string;
-  target_tab: 'monitoring' | 'alerts' | 'anomaly' | 'inventory' | 'dashboard';
+  target_tab: 'monitoring' | 'alerts' | 'anomaly' | 'automation' | 'inventory' | 'dashboard';
   playbook_hint?: string;
   note?: string;
 }
@@ -295,4 +295,61 @@ export interface ConversationSessionItem {
   messages?: AssistantMessageItem[];
   created_at: string;
   updated_at: string;
+}
+
+// Phase 5: Approval-Gated Ansible Automation & AuditLog Contracts
+export interface AnsiblePlaybookItem {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  playbook_file: string;
+  allowed_resource_types: string[];
+  default_parameters: Record<string, string>;
+  risk_level: 'LOW' | 'MEDIUM' | 'HIGH';
+  requires_approval: boolean;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface AutomationExecutionAuditItem {
+  id: number;
+  command_preview: string;
+  return_code: number;
+  stdout: string;
+  stderr: string;
+  duration_ms: number;
+  executed_at: string;
+}
+
+export interface AutomationRequestItem {
+  id: string;
+  playbook: number;
+  playbook_name: string;
+  playbook_file: string;
+  risk_level: 'LOW' | 'MEDIUM' | 'HIGH';
+  target_resource: string | null;
+  target_resource_name: string | null;
+  target_label: string;
+  parameters: Record<string, string>;
+  dry_run: boolean;
+  reason: string;
+  requested_by: number;
+  requested_by_username: string;
+  status: ExecutionStatus;
+  approved_by: number | null;
+  approved_by_username: string | null;
+  rejection_reason: string;
+  audit: AutomationExecutionAuditItem | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AutomationSummary {
+  total_playbooks: number;
+  total_requests: number;
+  pending_approval: number;
+  running: number;
+  succeeded: number;
+  failed: number;
 }

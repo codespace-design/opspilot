@@ -1,0 +1,17 @@
+---
+- name: OpsPilot Service Process & Port Check
+  hosts: all
+  gather_facts: false
+  vars:
+    service_name: python
+  tasks:
+    - name: Inspect matching running processes safely
+      ansible.builtin.command: "pgrep -af {{ service_name }}"
+      register: proc_check
+      failed_when: false
+      changed_when: false
+      check_mode: false
+
+    - name: Report service check result
+      ansible.builtin.debug:
+        msg: "Process probe for '{{ service_name }}' rc={{ proc_check.rc }} matches={{ proc_check.stdout_lines | length }}"

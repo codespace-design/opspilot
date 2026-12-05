@@ -1,0 +1,14 @@
+---
+- name: OpsPilot Runtime & Memory Diagnostics
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Inspect host memory summary
+      ansible.builtin.command: free -m
+      register: mem_out
+      changed_when: false
+      check_mode: false
+
+    - name: Display memory breakdown
+      ansible.builtin.debug:
+        var: mem_out.stdout_lines

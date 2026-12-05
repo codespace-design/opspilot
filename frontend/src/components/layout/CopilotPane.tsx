@@ -328,6 +328,9 @@ export const CopilotPane: React.FC<CopilotPaneProps> = ({
           <button className="btn-secondary" onClick={() => onNavigate('alerts')}>
             Alerts
           </button>
+          <button className="btn-secondary" onClick={() => onNavigate('automation')}>
+            Automation
+          </button>
         </div>
       </div>
 

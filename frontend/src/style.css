@@ -1584,6 +1584,119 @@ code {
   color: var(--text-muted);
 }
 
+/* Phase 5: Automation Catalog, Form & AuditLog Modal */
+.auto-playbook-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.auto-playbook-card {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--bg-editor);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.auto-playbook-card:hover,
+.auto-playbook-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(1, 120, 224, 0.25);
+}
+
+.auto-pb-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-bright);
+}
+
+.auto-playbook-card p {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.auto-pb-foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.auto-request-form {
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--bg-editor);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auto-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.auto-form-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.auto-check-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.audit-modal-card {
+  width: min(760px, 94vw);
+}
+
+.audit-terminal {
+  margin-top: 12px;
+  max-height: 380px;
+  overflow: auto;
+  border-radius: 6px;
+  background: #0d1117;
+  color: #e6edf3;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  padding: 12px 14px;
+}
+
+.audit-terminal pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.audit-stderr {
+  margin-top: 10px !important;
+  color: #f87171;
+}
+
 .ide-copilot-input-box {
   margin: 10px;
   display: flex;

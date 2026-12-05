@@ -131,6 +131,13 @@ def gather_infrastructure_context(resource_id=None) -> dict:
 
 
 def _select_suggested_action(query_lower: str, ctx: dict) -> dict:
+    if any(k in query_lower for k in ('ansible', 'playbook', 'automat', 'restart', 'remediat', 'cleanup', 'clean')):
+        return {
+            'label': 'Open Ansible Automation',
+            'target_tab': 'automation',
+            'playbook_hint': 'safe-disk-cleanup.yml' if 'clean' in query_lower or 'disk' in query_lower else 'host-health-check.yml',
+            'note': 'Submit an approval-gated Ansible playbook request with --check dry-run preview.',
+        }
     if any(k in query_lower for k in ('anomal', 'drift', 'isolation', 'ml', 'score', 'outlier')):
         return {
             'label': 'Open Anomaly Detection',

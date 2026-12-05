@@ -23,6 +23,7 @@ import { ResourceList } from './components/inventory/ResourceList';
 import { MonitoringView } from './components/monitoring/MonitoringView';
 import { AnomalyView } from './components/anomaly/AnomalyView';
 import { AlertsView } from './components/alerts/AlertsView';
+import { AutomationView } from './components/automation/AutomationView';
 import { api } from './services/api';
 import {
   User,
@@ -30,6 +31,7 @@ import {
   LiveMetricsResponse,
   AlertSummary,
   AnomalySummary,
+  AutomationSummary,
 } from './types';
 
 interface SummaryData {
@@ -95,6 +97,7 @@ export default function App() {
   const [liveMetrics, setLiveMetrics] = useState<LiveMetricsResponse | null>(null);
   const [alertSummary, setAlertSummary] = useState<AlertSummary | null>(null);
   const [anomalySummary, setAnomalySummary] = useState<AnomalySummary | null>(null);
+  const [automationSummary, setAutomationSummary] = useState<AutomationSummary | null>(null);
   const [copilotSeedPrompt, setCopilotSeedPrompt] = useState<{ text: string; seq: number } | null>(null);
 
   const activeTab: AppTab = extractTabFromPath(routePath);
@@ -167,6 +170,7 @@ export default function App() {
       setLiveMetrics(null);
       setAlertSummary(null);
       setAnomalySummary(null);
+      setAutomationSummary(null);
       setSessionMessage('Your session expired. Please sign in again.');
       navigate(`/login?next=${encodeURIComponent(window.location.pathname)}`, true);
     };
@@ -206,6 +210,7 @@ export default function App() {
     api.get<LiveMetricsResponse>('/monitoring/live/').then(setLiveMetrics).catch(() => {});
     api.get<AlertSummary>('/alerts/summary/').then(setAlertSummary).catch(() => {});
     api.get<AnomalySummary>('/anomaly/summary/').then(setAnomalySummary).catch(() => {});
+    api.get<AutomationSummary>('/automation/summary/').then(setAutomationSummary).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -248,6 +253,7 @@ export default function App() {
     setLiveMetrics(null);
     setAlertSummary(null);
     setAnomalySummary(null);
+    setAutomationSummary(null);
     setSessionMessage(null);
     navigate('/');
   };
@@ -349,7 +355,7 @@ export default function App() {
     { id: 'alerts', app: 'apps.alerts', phase: 'Phase 3', status: 'Threshold Rules + Incident Lifecycle', done: true },
     { id: 'assistant', app: 'apps.assistant', phase: 'Phase 4', status: 'Raven Grounded AI Troubleshooting + Sessions', done: true },
     { id: 'anomaly', app: 'apps.anomaly', phase: 'Phase 4', status: 'Scikit-learn Isolation Forest Telemetry Scan', done: true },
-    { id: 'automation', app: 'apps.automation', phase: 'Phase 5', status: 'Ansible Playbooks & Approval Gates', done: false },
+    { id: 'automation', app: 'apps.automation', phase: 'Phase 5', status: 'Approval-Gated Ansible Runner + AuditLog', done: true },
   ];
 
   return (
@@ -371,6 +377,7 @@ export default function App() {
           currentTab={activeTab}
           activeAlertCount={activeAlertCount}
           unackedAnomalyCount={anomalySummary?.unacknowledged || 0}
+          pendingAutomationCount={automationSummary?.pending_approval || 0}
           theme={theme}
           onTabChange={handleOpenTab}
           onToggleTheme={handleToggleTheme}
@@ -534,20 +541,12 @@ export default function App() {
             )}
 
             {activeTab === 'automation' && (
-              <section className="panel">
-                <div className="panel-title">
-                  <div>
-                    <h2>Ansible Automation Playbooks</h2>
-                    <p>Restricted playbook execution with human-in-the-loop approval gates.</p>
-                  </div>
-                  <Terminal size={18} />
-                </div>
-                <div className="empty-state">
-                  <Terminal size={36} />
-                  <h3>Automation Engine Scheduled for Phase 5</h3>
-                  <p>Predefined health-check, disk cleanup, and service restart playbooks will be registered here.</p>
-                </div>
-              </section>
+              <AutomationView
+                currentUser={currentUser}
+                resources={resources}
+                onRequireAuth={() => navigate('/login')}
+                onSummaryChange={setAutomationSummary}
+              />
             )}
 
             {activeTab === 'settings' && (

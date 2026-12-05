@@ -1,0 +1,24 @@
+---
+- name: OpsPilot Safe Disk Inspection and Cleanup
+  hosts: all
+  gather_facts: false
+  vars:
+    max_age_days: 7
+  tasks:
+    - name: Inspect /tmp files older than {{ max_age_days }} days
+      ansible.builtin.find:
+        paths: /tmp
+        age: "{{ max_age_days }}d"
+        recurse: false
+      register: stale_tmp_files
+
+    - name: Report candidate temporary files
+      ansible.builtin.debug:
+        msg: "Found {{ stale_tmp_files.matched | default(0) }} temporary entries older than {{ max_age_days }} days in /tmp"
+
+    - name: Remove stale temporary files when not in --check dry-run mode
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ stale_tmp_files.files | default([]) }}"
+      when: stale_tmp_files.matched | default(0) > 0
