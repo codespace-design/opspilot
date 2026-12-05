@@ -19,6 +19,9 @@ def run_collection_cycle() -> dict:
     snapshots_created = 0
     alerts_triggered = 0
 
+    has_default_node_exporter = any(
+        t.instance_label == 'node-exporter:9100' for t in active_targets
+    )
     if active_targets:
         for target in active_targets:
             try:
@@ -64,15 +67,16 @@ def run_collection_cycle() -> dict:
                 metrics, resource=resource, source_label=resource.name
             )
             alerts_triggered += len(created)
-    else:
-        # Always collect default local-host Node Exporter metrics
+
+    if not has_default_node_exporter:
+        # Always collect default local-host Node Exporter metrics alongside custom targets
         try:
             metrics = client.get_host_live_metrics()
         except Exception as exc:
             logger.warning("Prometheus unreachable for local-host: %s", exc)
             return {
-                "snapshots_created": 0,
-                "alerts_triggered": 0,
+                "snapshots_created": snapshots_created,
+                "alerts_triggered": alerts_triggered,
                 "prometheus_reachable": False,
                 "error": str(exc),
             }

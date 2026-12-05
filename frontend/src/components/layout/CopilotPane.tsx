@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  Bot,
   Send,
   X,
   Sparkles,
@@ -8,6 +7,8 @@ import {
   Plus,
   ArrowRight,
   Trash2,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import {
@@ -32,7 +33,7 @@ interface CopilotPaneProps {
   onRequireAuth: () => void;
 }
 
-const renderInlineBold = (line: string) => {
+const renderInline = (line: string) => {
   const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**')) {
@@ -43,6 +44,45 @@ const renderInlineBold = (line: string) => {
     }
     return <React.Fragment key={idx}>{part}</React.Fragment>;
   });
+};
+
+const CopilotRichContent: React.FC<{ content: string }> = ({ content }) => {
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const segments = content.split(/(```[\s\S]*?```)/g);
+
+  const handleCopy = (key: string, code: string) => {
+    navigator.clipboard?.writeText(code);
+    setCopiedKey(key);
+    window.setTimeout(() => setCopiedKey(null), 1600);
+  };
+
+  return (
+    <div className="copilot-msg-text">
+      {segments.map((seg, sIdx) => {
+        if (seg.startsWith('```') && seg.endsWith('```')) {
+          const inner = seg.slice(3, -3).replace(/^[a-zA-Z0-9_-]+\n/, '').trim();
+          const key = `code-${sIdx}`;
+          return (
+            <div key={key} className="copilot-code-block">
+              <div className="copilot-code-bar">
+                <span>Command / Snippet</span>
+                <button type="button" onClick={() => handleCopy(key, inner)}>
+                  {copiedKey === key ? <Check size={11} /> : <Copy size={11} />}
+                  {copiedKey === key ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <pre><code>{inner}</code></pre>
+            </div>
+          );
+        }
+
+        return seg
+          .split('\n')
+          .filter((l) => l.trim().length > 0)
+          .map((line, lIdx) => <p key={`${sIdx}-${lIdx}`}>{renderInline(line)}</p>);
+      })}
+    </div>
+  );
 };
 
 export const CopilotPane: React.FC<CopilotPaneProps> = ({
@@ -162,17 +202,19 @@ export const CopilotPane: React.FC<CopilotPaneProps> = ({
   if (!isOpen) return null;
 
   const quickPrompts = [
-    'Summarize active infrastructure alerts',
-    'Explain recent ML anomalies',
-    'Inspect container memory consumers',
-    'Why is host disk usage above 75%?',
+    'How do I add a Rocky Linux / Ubuntu VM?',
+    'What do I run externally for analytics & anomaly detection?',
+    'Explain VirtualBox 10.0.2.15 NAT networking',
+    'Summarize active infrastructure alerts and ML anomalies',
   ];
+
+  const latestAssistantMsg = [...messages].reverse().find((m) => m.sender === 'ASSISTANT');
 
   return (
     <aside className="ide-copilot-pane">
       <div className="ide-copilot-header">
         <div className="ide-copilot-title">
-          <Bot size={15} />
+          <img src="/raven-avatar.jpg" alt="Raven AI" className="raven-mini-avatar" />
           <span>RAVEN COPILOT</span>
         </div>
         <div className="res-actions" style={{ gap: 2 }}>
@@ -237,7 +279,7 @@ export const CopilotPane: React.FC<CopilotPaneProps> = ({
               }}
               aria-label="Select conversation session"
             >
-              <option value="">+ New Troubleshooting Session</option>
+              <option value="">+ New Setup / Diagnostic Session</option>
               {sessions.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.title}
@@ -252,14 +294,14 @@ export const CopilotPane: React.FC<CopilotPaneProps> = ({
         {!currentUser ? (
           <div className="copilot-notice">
             <strong>Authentication Required</strong>
-            <p>Sign in to run grounded diagnostics over Prometheus, Alerts, and Isolation Forest telemetry.</p>
+            <p>Sign in to ask Raven for VM onboarding guides, Prometheus setup, and live diagnostics.</p>
             <button className="btn-primary" style={{ marginTop: 8, width: '100%' }} onClick={onRequireAuth}>
               Sign In
             </button>
           </div>
         ) : messages.length === 0 ? (
           <div className="copilot-prompts">
-            <small>SUGGESTED QUERIES</small>
+            <small>SETUP GUIDES &amp; DIAGNOSTICS</small>
             {quickPrompts.map((p) => (
               <button
                 key={p}
@@ -280,13 +322,9 @@ export const CopilotPane: React.FC<CopilotPaneProps> = ({
                 className={`copilot-msg ${msg.sender === 'USER' ? 'is-user' : 'is-assistant'}`}
               >
                 <div className="copilot-msg-role">
-                  {msg.sender === 'USER' ? 'You' : 'Raven Copilot'}
+                  {msg.sender === 'USER' ? 'You' : 'Raven'}
                 </div>
-                <div className="copilot-msg-text">
-                  {msg.content.split('\n').map((line, i) => (
-                    <p key={i}>{renderInlineBold(line)}</p>
-                  ))}
-                </div>
+                <CopilotRichContent content={msg.content} />
                 {msg.sender === 'ASSISTANT' && msg.evidence_context?.metrics && (
                   <div className="copilot-evidence-row">
                     <span>CPU {msg.evidence_context.metrics.cpu_pct}%</span>
@@ -306,11 +344,27 @@ export const CopilotPane: React.FC<CopilotPaneProps> = ({
                 )}
               </div>
             ))}
+            {!sending &&
+              latestAssistantMsg?.evidence_context?.suggested_followups &&
+              latestAssistantMsg.evidence_context.suggested_followups.length > 0 && (
+                <div className="copilot-followups">
+                  {latestAssistantMsg.evidence_context.suggested_followups.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      className="copilot-followup-pill"
+                      onClick={() => sendQuery(q)}
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              )}
             {sending && (
               <div className="copilot-msg is-assistant">
-                <div className="copilot-msg-role">Raven Copilot</div>
+                <div className="copilot-msg-role">Raven</div>
                 <div className="copilot-msg-text">
-                  <p>Analyzing live Prometheus &amp; anomaly telemetry...</p>
+                  <p>Analyzing infrastructure &amp; telemetry state...</p>
                 </div>
               </div>
             )}
@@ -319,14 +373,14 @@ export const CopilotPane: React.FC<CopilotPaneProps> = ({
         )}
 
         <div className="copilot-links">
+          <button className="btn-secondary" onClick={() => onNavigate('inventory')}>
+            Inventory
+          </button>
           <button className="btn-secondary" onClick={() => onNavigate('monitoring')}>
-            Live Metrics
+            Metrics
           </button>
           <button className="btn-secondary" onClick={() => onNavigate('anomaly')}>
-            ML Anomalies
-          </button>
-          <button className="btn-secondary" onClick={() => onNavigate('alerts')}>
-            Alerts
+            Anomalies
           </button>
           <button className="btn-secondary" onClick={() => onNavigate('automation')}>
             Automation
@@ -345,13 +399,13 @@ export const CopilotPane: React.FC<CopilotPaneProps> = ({
           type="text"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder={currentUser ? 'Ask Raven about live metrics, alerts...' : 'Sign in to ask...'}
+          placeholder={currentUser ? 'Ask Raven how to connect a VM, setup analytics...' : 'Sign in to ask...'}
           disabled={!currentUser || sending}
         />
         <button
           type="submit"
           className="ide-icon-btn"
-          title="Send to Raven Copilot"
+          title="Ask Raven"
           disabled={!currentUser || sending || !draft.trim()}
         >
           <Send size={13} />

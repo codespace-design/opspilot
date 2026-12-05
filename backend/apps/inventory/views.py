@@ -4,8 +4,8 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
-from .models import Resource
-from .serializers import ResourceSerializer, ResourceCreateUpdateSerializer
+from .models import Credential, Resource
+from .serializers import CredentialSerializer, ResourceSerializer, ResourceCreateUpdateSerializer
 from apps.accounts.permissions import IsOperator, IsAdmin
 
 class ResourceViewSet(viewsets.ModelViewSet):
@@ -21,7 +21,7 @@ class ResourceViewSet(viewsets.ModelViewSet):
         return ResourceSerializer
 
     def get_permissions(self):
-        if self.action in ['create', 'update', 'partial_update', 'ping']:
+        if self.action in ['create', 'update', 'partial_update', 'ping', 'credentials']:
             permission_classes = [IsOperator]
         elif self.action == 'destroy':
             permission_classes = [IsAdmin]
@@ -78,6 +78,32 @@ class ResourceViewSet(viewsets.ModelViewSet):
             "message": f"Resource {resource.name} is reachable.",
             "last_seen_at": resource.last_seen_at
         })
+
+    @action(detail=True, methods=['post'])
+    def credentials(self, request, pk=None):
+        """Attach or update SSH/API credentials directly for a Resource."""
+        resource = self.get_object()
+        auth_type = str(request.data.get('auth_type', Credential.AuthType.PASSWORD)).upper()
+        if auth_type not in Credential.AuthType.values:
+            return Response({"detail": f"Invalid auth_type '{auth_type}'."}, status=status.HTTP_400_BAD_REQUEST)
+
+        username = str(request.data.get('username', '')).strip()
+        secret = str(request.data.get('secret', '')).strip()
+        if not username or not secret:
+            return Response(
+                {"detail": "Both username and secret (password or key) are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        cred, _ = Credential.objects.update_or_create(
+            resource=resource,
+            auth_type=auth_type,
+            defaults={
+                'username': username[:100],
+                'encrypted_secret': secret,
+            },
+        )
+        return Response(CredentialSerializer(cred).data, status=status.HTTP_201_CREATED)
 
 
 @api_view(["GET"])

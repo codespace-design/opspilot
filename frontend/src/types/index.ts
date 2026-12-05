@@ -271,6 +271,8 @@ export interface AssistantMessageItem {
   content: string;
   evidence_context?: {
     engine?: string;
+    intent?: string;
+    confidence?: number;
     prometheus_reachable?: boolean;
     selected_resource?: string;
     metrics?: {
@@ -282,6 +284,7 @@ export interface AssistantMessageItem {
     };
     open_alerts_count?: number;
     unacked_anomalies_count?: number;
+    suggested_followups?: string[];
   };
   suggested_action?: AssistantSuggestedAction | null;
   created_at: string;

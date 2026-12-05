@@ -631,6 +631,10 @@ export default function App() {
         isOpen={isRegisterResOpen}
         onClose={() => setIsRegisterResOpen(false)}
         onSuccess={() => fetchWorkspaceData()}
+        onAskRaven={(prompt) => {
+          setShowCopilot(true);
+          setCopilotSeedPrompt({ text: prompt, seq: Date.now() });
+        }}
       />
     </div>
   );

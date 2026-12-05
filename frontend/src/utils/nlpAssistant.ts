@@ -424,14 +424,58 @@ const INTENT_RULES: IntentRule[] = [
       },
       {
         lead: 'Next-Phase Core AI',
-        text: 'Will ingest live Prometheus metrics, alert context, and host state to provide deep contextual incident diagnosis inside the workspace.',
+        text: 'Ingests live Prometheus metrics, alert context, and host state to provide deep contextual incident diagnosis inside the workspace.',
       },
     ],
     closingNote:
       'Zero fake telemetry or autonomous shell mutations—every recommendation remains strictly operator-reviewed.',
     followups: [
       'What is OpsPilot?',
-      'How does Ansible approval work?',
+      'How do I add a Linux VM and get analytics?',
+    ],
+  },
+  {
+    id: 'resource_onboarding',
+    label: 'Adding VMs, Servers & Credentials',
+    keywords: ['add', 'resource', 'rocky', 'ubuntu', 'register', 'vm', 'ssh', 'credential', '10.0.2.15', 'virtualbox', 'nat', 'node_exporter'],
+    synonyms: {
+      connect: ['add', 'register'],
+      machine: ['resource', 'vm'],
+      server: ['resource', 'rocky'],
+      analytics: ['node_exporter', 'prometheus'],
+      anomaly: ['node_exporter', 'prometheus'],
+    },
+    entities: ['Linux / Rocky VM', 'SSH Credentials', 'Node Exporter :9100'],
+    title: 'How to Add a Resource & Enable Live Analytics',
+    intro:
+      'OpsPilot makes onboarding Linux VMs, Proxmox guests, Docker containers, and AWS EC2 simple—even without deep networking experience.',
+    linkChip: { label: 'Explore Capabilities', sectionId: 'capabilities' },
+    bullets: [
+      {
+        lead: '1. Gather Target Info',
+        text: 'Run "hostname -f && ip -4 -br addr show && nproc && free -m" on your VM. If VirtualBox NAT shows 10.0.2.15, forward TCP 2222→22 and set Hostname to host.docker.internal with SSH Port 2222.',
+      },
+      {
+        lead: '2. Register + Attach SSH Credentials',
+        text: 'Inside "+ Add Resource", fill IP/Hostname, SSH Port, hardware specs, and enter SSH Username + Password/Key directly—no manual admin config required.',
+      },
+      {
+        lead: '3. Enable External Analytics & Anomaly Detection',
+        text: 'Run Prometheus node_exporter (port 9100) on the target host and enter its Exporter URL; Celery + Isolation Forest immediately track CPU, RAM, Disk, and Network anomalies.',
+      },
+    ],
+    table: {
+      headers: ['Target Type', 'What OpsPilot Uses'],
+      rows: [
+        ['Linux / Rocky / Proxmox VM / EC2', 'SSH (Ansible) + Optional Node Exporter :9100'],
+        ['Docker Container', 'cAdvisor Telemetry + Live TCP Port Probe'],
+      ],
+    },
+    closingNote:
+      'Sign in to the OpsPilot Workbench to open Raven Copilot for step-by-step live setup commands tailored to your environment.',
+    followups: [
+      'What is OpsPilot?',
+      'How does Isolation Forest anomaly detection work?',
     ],
   },
 ];
