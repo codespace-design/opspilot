@@ -5,13 +5,24 @@
   vars:
     service_name: python
   tasks:
-    - name: Inspect matching running processes safely
-      ansible.builtin.command: "pgrep -af {{ service_name }}"
+    - name: Inspect matching running processes via pgrep or /proc
+      ansible.builtin.shell: |
+        if command -v pgrep >/dev/null 2>&1; then
+          pgrep -af "{{ service_name }}" || true
+        else
+          for f in /proc/[0-9]*/cmdline; do
+            cmd=$(tr '\0' ' ' < "$f" 2>/dev/null || true)
+            case "$cmd" in
+              *"{{ service_name }}"*) echo "${f#/proc/} -> $cmd" ;;
+            esac
+          done
+        fi
       register: proc_check
-      failed_when: false
       changed_when: false
       check_mode: false
 
     - name: Report service check result
       ansible.builtin.debug:
-        msg: "Process probe for '{{ service_name }}' rc={{ proc_check.rc }} matches={{ proc_check.stdout_lines | length }}"
+        msg:
+          - "Process probe for '{{ service_name }}' matches={{ proc_check.stdout_lines | length }}"
+          - "{{ proc_check.stdout_lines[:10] }}"

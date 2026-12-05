@@ -168,7 +168,12 @@ def execute_automation_request(request_id: str) -> dict:
                 cmd.extend(['-e', json.dumps(clean_params)])
 
             cmd_preview = f"ansible-playbook {playbook_path.name}" + (' --check' if req.dry_run else '')
-            env = {**os.environ, 'ANSIBLE_HOST_KEY_CHECKING': 'False', 'ANSIBLE_NOCOLOR': '1'}
+            env = {
+                **os.environ,
+                'ANSIBLE_HOST_KEY_CHECKING': 'False',
+                'ANSIBLE_NOCOLOR': '1',
+                'PYTHONWARNINGS': 'ignore',
+            }
 
             proc = subprocess.run(
                 cmd,

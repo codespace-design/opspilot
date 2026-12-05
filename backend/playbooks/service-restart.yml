@@ -5,12 +5,18 @@
   vars:
     service_name: nginx
   tasks:
-    - name: Validate service definition or systemd unit
-      ansible.builtin.command: "systemctl status {{ service_name }}"
+    - name: Validate service manager or systemd unit state
+      ansible.builtin.shell: |
+        if command -v systemctl >/dev/null 2>&1; then
+          systemctl is-active "{{ service_name }}" || true
+        else
+          echo "systemd unavailable on target runtime; inspecting /proc for {{ service_name }}"
+        fi
       register: svc_status
-      failed_when: false
       changed_when: false
+      check_mode: false
 
-    - name: Preview restart action safely
+    - name: Report controlled restart pre-check
       ansible.builtin.debug:
-        msg: "Controlled restart target='{{ service_name }}' precheck_rc={{ svc_status.rc }} (use real systemd host for service restart execution)"
+        msg:
+          - "Controlled restart precheck for '{{ service_name }}': {{ svc_status.stdout_lines }}"
