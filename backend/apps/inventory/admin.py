@@ -11,6 +11,7 @@ class CredentialInline(admin.TabularInline):
 @admin.register(Resource)
 class ResourceAdmin(admin.ModelAdmin):
     list_display = ('name', 'resource_type', 'status', 'ip_address', 'hostname', 'ssh_port', 'is_monitored', 'last_seen_at')
+    list_editable = ('ssh_port', 'is_monitored')
     list_filter = ('resource_type', 'status', 'is_monitored')
     search_fields = ('name', 'ip_address', 'hostname')
     inlines = [CredentialInline]
