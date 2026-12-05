@@ -100,7 +100,7 @@ export const RegisterResourceModal: React.FC<RegisterResourceModalProps> = ({
             </div>
           </div>
 
-          <div className="form-row">
+          <div className="form-row-3">
             <div className="form-group">
               <label>IP Address</label>
               <input
@@ -117,6 +117,16 @@ export const RegisterResourceModal: React.FC<RegisterResourceModalProps> = ({
                 placeholder="api-node-01.opspilot.lan"
                 value={hostname}
                 onChange={e => setHostname(e.target.value)}
+              />
+            </div>
+            <div className="form-group">
+              <label>SSH Port</label>
+              <input
+                type="number"
+                min="1"
+                max="65535"
+                value={sshPort}
+                onChange={e => setSshPort(Number(e.target.value))}
               />
             </div>
           </div>
@@ -158,8 +168,8 @@ export const RegisterResourceModal: React.FC<RegisterResourceModalProps> = ({
                 <label>RAM (MB)</label>
                 <input
                   type="number"
-                  min="512"
-                  step="512"
+                  min="256"
+                  step="1"
                   value={memoryMb}
                   onChange={e => setMemoryMb(Number(e.target.value))}
                 />
