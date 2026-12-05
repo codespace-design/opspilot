@@ -1,16 +1,26 @@
 ---
 - name: OpsPilot Runtime & Memory Diagnostics
   hosts: all
-  gather_facts: true
+  gather_facts: "{{ (opspilot_target_mode | default('local')) != 'container_proxy' }}"
   tasks:
-    - name: Read kernel /proc/meminfo summary safely
+    - name: Report container cAdvisor & socket diagnostics when targeting Docker container
+      ansible.builtin.debug:
+        msg:
+          - "Container={{ opspilot_target_name }} ({{ opspilot_target_addr }})"
+          - "Port Probe: {{ opspilot_port_probe.message | default('N/A') }}"
+          - "cAdvisor Metrics: {{ opspilot_container_metrics | default('Not matched in cAdvisor feed') }}"
+      when: (opspilot_target_mode | default('local')) == 'container_proxy'
+
+    - name: Read kernel /proc/meminfo summary safely on host/VM
       ansible.builtin.command: head -n 6 /proc/meminfo
       register: meminfo_out
       changed_when: false
       check_mode: false
+      when: (opspilot_target_mode | default('local')) != 'container_proxy'
 
     - name: Display host and runtime memory breakdown
       ansible.builtin.debug:
         msg:
           - "Memory MB facts: {{ ansible_facts['memory_mb']['real'] | default({}) }}"
-          - "Kernel /proc/meminfo: {{ meminfo_out.stdout_lines }}"
+          - "Kernel /proc/meminfo: {{ meminfo_out.stdout_lines | default([]) }}"
+      when: (opspilot_target_mode | default('local')) != 'container_proxy'

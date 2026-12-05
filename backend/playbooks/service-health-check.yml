@@ -5,6 +5,14 @@
   vars:
     service_name: python
   tasks:
+    - name: Report container service socket & cAdvisor status
+      ansible.builtin.debug:
+        msg:
+          - "Service probe for container={{ opspilot_target_name }} service='{{ service_name }}'"
+          - "Socket Probe: {{ opspilot_port_probe.message | default('N/A') }}"
+          - "cAdvisor Metrics: {{ opspilot_container_metrics | default({}) }}"
+      when: (opspilot_target_mode | default('local')) == 'container_proxy'
+
     - name: Inspect matching running processes via pgrep or /proc
       ansible.builtin.shell: |
         if command -v pgrep >/dev/null 2>&1; then
@@ -20,9 +28,11 @@
       register: proc_check
       changed_when: false
       check_mode: false
+      when: (opspilot_target_mode | default('local')) != 'container_proxy'
 
     - name: Report service check result
       ansible.builtin.debug:
         msg:
-          - "Process probe for '{{ service_name }}' matches={{ proc_check.stdout_lines | length }}"
-          - "{{ proc_check.stdout_lines[:10] }}"
+          - "Process probe for '{{ service_name }}' matches={{ proc_check.stdout_lines | default([]) | length }}"
+          - "{{ (proc_check.stdout_lines | default([]))[:10] }}"
+      when: (opspilot_target_mode | default('local')) != 'container_proxy'

@@ -1,18 +1,29 @@
 ---
 - name: OpsPilot Host Health Check
   hosts: all
-  gather_facts: true
+  gather_facts: "{{ (opspilot_target_mode | default('local')) != 'container_proxy' }}"
   tasks:
+    - name: Report container reachability & cAdvisor health
+      ansible.builtin.debug:
+        msg:
+          - "Container={{ opspilot_target_name }} Type={{ opspilot_target_type }} Addr={{ opspilot_target_addr }}"
+          - "Socket Probe: {{ opspilot_port_probe.message | default('N/A') }}"
+          - "Live Telemetry: {{ opspilot_container_metrics | default({}) }}"
+      when: (opspilot_target_mode | default('local')) == 'container_proxy'
+
     - name: Verify host identity and kernel version
       ansible.builtin.debug:
         msg: "Host={{ ansible_facts['hostname'] | default(inventory_hostname) }} OS={{ ansible_facts['distribution'] | default('Linux') }} Arch={{ ansible_facts['architecture'] | default('x86_64') }}"
+      when: (opspilot_target_mode | default('local')) != 'container_proxy'
 
     - name: Read root filesystem utilization safely
       ansible.builtin.command: df -h /
       register: root_df
       changed_when: false
       check_mode: false
+      when: (opspilot_target_mode | default('local')) != 'container_proxy'
 
     - name: Report filesystem headroom
       ansible.builtin.debug:
         var: root_df.stdout_lines
+      when: (opspilot_target_mode | default('local')) != 'container_proxy'

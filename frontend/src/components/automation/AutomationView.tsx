@@ -170,6 +170,13 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
 
   const activePlaybook = playbooks.find((p) => p.id === selectedPlaybookId) || null;
   const activeParamKeys = Object.keys(activePlaybook?.default_parameters || {});
+  const selectedTarget = resources.find((r) => r.id === selectedResourceId) || null;
+  const targetIncompatible = Boolean(
+    selectedTarget &&
+      activePlaybook &&
+      activePlaybook.allowed_resource_types.length > 0 &&
+      !activePlaybook.allowed_resource_types.includes(selectedTarget.resource_type)
+  );
 
   const filteredRequests = requests.filter((r) => {
     if (statusFilter === 'ALL') return true;
@@ -344,11 +351,27 @@ export const AutomationView: React.FC<AutomationViewProps> = ({
                   checked={dryRun}
                   onChange={(e) => setDryRun(e.target.checked)}
                 />
-                <span>Run with <code>--check</code> dry-run mode (recommended)</span>
+                <span>
+                  Run with <code>--check</code> dry-run mode ·{' '}
+                  {selectedTarget
+                    ? selectedTarget.resource_type === 'DOCKER_CONTAINER'
+                      ? 'Transport: Container cAdvisor + TCP Probe'
+                      : `Transport: SSH (${selectedTarget.ip_address || selectedTarget.hostname || 'host'})`
+                    : 'Transport: Local Control Plane'}
+                </span>
               </label>
 
-              <button type="submit" className="btn-primary" disabled={submitting || !selectedPlaybookId}>
-                <Play size={13} /> {submitting ? 'Submitting...' : 'Submit Automation Request'}
+              <button
+                type="submit"
+                className="btn-primary"
+                disabled={submitting || !selectedPlaybookId || targetIncompatible}
+              >
+                <Play size={13} />{' '}
+                {targetIncompatible
+                  ? `Requires ${activePlaybook?.allowed_resource_types.join(' / ')}`
+                  : submitting
+                    ? 'Submitting...'
+                    : 'Submit Automation Request'}
               </button>
             </div>
           </form>

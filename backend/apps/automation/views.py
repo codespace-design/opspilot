@@ -80,6 +80,19 @@ class AutomationRequestViewSet(viewsets.ModelViewSet):
                 return Response({"detail": "Target resource not found."}, status=status.HTTP_400_BAD_REQUEST)
             target_label = target_resource.name
 
+            allowed = playbook.allowed_resource_types or []
+            wants_ssh = (target_resource.metadata or {}).get('transport') == 'ssh'
+            if allowed and target_resource.resource_type not in allowed and not wants_ssh:
+                return Response(
+                    {
+                        "detail": (
+                            f"Playbook '{playbook.name}' is restricted to {', '.join(allowed)} "
+                            f"(cannot run against {target_resource.resource_type} '{target_resource.name}' without SSH)."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
         dry_run = bool(request.data.get('dry_run', True))
         reason = str(request.data.get('reason', '')).strip()[:255]
 
